@@ -18,7 +18,9 @@ public static class SessaoCena
     /// Como as cenas são carregadas. Se o projeto já tem um carregador próprio
     /// (tela de loading, fade etc.), basta trocar esta função na inicialização.
     /// </summary>
-    public static Action<string> CarregarCenaUnity = nome => SceneManager.LoadScene(nome);
+    public static Action<string> CarregarCenaUnity = CarregadorPadrao;
+
+    public static void CarregadorPadrao(string nome) => SceneManager.LoadScene(nome);
 
     /// <summary>Cena personalizada em uso na cena atual (null nas cenas fixas e no menu).</summary>
     public static DadosCena CenaAtual { get; private set; }
@@ -34,6 +36,7 @@ public static class SessaoCena
         // Necessário quando "Enter Play Mode Options" desliga o domain reload.
         pendente = null;
         CenaAtual = null;
+        CarregarCenaUnity = CarregadorPadrao;
         SceneManager.sceneLoaded -= AoCarregarCena;
         SceneManager.sceneLoaded += AoCarregarCena;
     }

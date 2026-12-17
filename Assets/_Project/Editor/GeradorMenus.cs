@@ -14,7 +14,7 @@ using UnityEngine.UI;
 /// Menu "Ambientes > Gerar Menu Principal e Configurações".
 /// Cria:
 ///   • Assets/Resources/MenuConfiguracoes.prefab  (botão ☰ + painel flutuante)
-///   • Assets/Scenes/MenuPrincipal.unity          (balão da câmera + escolha das 3 cenas)
+///   • Assets/Scenes/MenuPrincipal.unity          (balão da câmera + lista de cenas com CRUD)
 /// e coloca o MenuPrincipal como a primeira cena do Build.
 /// Pode rodar de novo quando quiser: ele sobrescreve os dois.
 /// </summary>
@@ -289,30 +289,17 @@ public static class GeradorMenus
         var titulo = Txt(conteudo, "Titulo", "Ambientes Interativos", 92, CorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
         Ancorar(titulo.rectTransform, V(0, 1), V(1, 1), V(0.5f, 1), new Vector2(0, -150), new Vector2(0, 120));
 
-        var sub = Txt(conteudo, "Subtitulo", "Escolha um ambiente e levante os dedos para chamar os animais",
+        var sub = Txt(conteudo, "Subtitulo", "Escolha um ambiente (ou crie o seu) e levante os dedos para chamar os animais",
             32, CorSuave, TextAlignmentOptions.Center);
         Ancorar(sub.rectTransform, V(0, 1), V(1, 1), V(0.5f, 1), new Vector2(0, -275), new Vector2(0, 50));
 
-        // Cartões das cenas
-        var cartoes = Novo("Cartoes", conteudo);
-        Ancorar(cartoes, V(0.5f, 0.5f), V(0.5f, 0.5f), V(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1320, 360));
-        var hlg = cartoes.gameObject.AddComponent<HorizontalLayoutGroup>();
-        hlg.spacing = 40;
-        hlg.childAlignment = TextAnchor.MiddleCenter;
-        hlg.childControlWidth = true;
-        hlg.childControlHeight = true;
-        hlg.childForceExpandWidth = false;
-        hlg.childForceExpandHeight = false;
-
-        for (int i = 0; i < 3; i++)
-        {
-            string nomeCena = i < cenasJogo.Count ? cenasJogo[i] : "";
-            string exibicao = Ambientes[i].exibicao;
-            var cartao = Cartao(cartoes, i, exibicao, CoresAmbientes[i % CoresAmbientes.Length]);
-            if (nomeCena != "")
-                UnityEventTools.AddStringPersistentListener(cartao.onClick,
-                    new UnityAction<string>(menu.CarregarCena), nomeCena);
-        }
+        // Lista de cenas (as 3 do jogo + "Criar Cena" + cenas do usuário).
+        // Fica dentro de "Conteudo": o balão da câmera continua por cima e bloqueia até responder.
+        var areaLista = Novo("ListaCenas", conteudo);
+        Ancorar(areaLista, V(0.5f, 0.5f), V(0.5f, 0.5f), V(0.5f, 0.5f), new Vector2(0, -70), new Vector2(1320, 560));
+        var menuCenas = canvas.gameObject.AddComponent<MenuCenas>();
+        menuCenas.Configurar(areaLista, SpriteUI, "");
+        UnityEventTools.AddPersistentListener(menuCenas.aoCarregarCena, new UnityAction<string>(menu.CarregarCena));
 
         // Botão sair
         var sair = Botao(conteudo, "BotaoSair", "Sair", CorCartao, CorTexto, 28);
@@ -400,28 +387,6 @@ public static class GeradorMenus
         comp.botaoPermitir = sim;
         comp.botaoAgoraNao = nao;
         comp.conteudoBloqueado = conteudo;
-    }
-
-    private static Button Cartao(Transform pai, int indice, string nome, Color cor)
-    {
-        var b = Botao(pai, "Cartao_" + (indice + 1), "", CorCartao, CorTexto, 1, 0.2f);
-        var rt = (RectTransform)b.transform;
-        Object.DestroyImmediate(rt.Find("Texto").gameObject);
-        Layout(b.gameObject, prefW: 400, prefH: 340);
-
-        var circulo = Novo("Circulo", rt);
-        Ancorar(circulo, V(0.5f, 1), V(0.5f, 1), V(0.5f, 1), new Vector2(0, -44), new Vector2(124, 124));
-        Img(circulo, cor, SpriteKnob, false).raycastTarget = false;
-        var num = Txt(circulo, "Numero", (indice + 1).ToString(), 64, CorEscuro, TextAlignmentOptions.Center, FontStyles.Bold);
-        Esticar(num.rectTransform);
-
-        var t = Txt(rt, "Nome", nome, 40, CorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
-        Ancorar(t.rectTransform, V(0, 0), V(1, 0), V(0.5f, 0), new Vector2(0, 96), new Vector2(-40, 70));
-
-        var entrar = Txt(rt, "Entrar", "ENTRAR", 22, cor, TextAlignmentOptions.Center, FontStyles.Bold);
-        entrar.characterSpacing = 12;
-        Ancorar(entrar.rectTransform, V(0, 0), V(1, 0), V(0.5f, 0), new Vector2(0, 44), new Vector2(0, 36));
-        return b;
     }
 
     private static void Mancha(Transform pai, Vector2 pos, float tamanho, Color cor)

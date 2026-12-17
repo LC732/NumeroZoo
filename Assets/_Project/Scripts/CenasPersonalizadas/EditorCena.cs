@@ -10,27 +10,27 @@ using UnityEngine.UI;
 /// <summary>
 /// Editor de cena em tempo de execução (modo 2D). Adicionado pelo MontadorCenaPersonalizada no modo Editar.
 ///
-/// Pensado para ser simples: o modelo só se move "na tela" (para cima, baixo, esquerda, direita),
-/// mantendo a mesma distância da câmera, e só muda de tamanho. Não há rotação nem altura em 3D;
-/// os modelos ficam sempre virados para a câmera.
+/// - Barra lateral fixa à direita com todos os controles (nada flutua por cima da cena).
+/// - A imagem da câmera do jogo é reduzida para caber ao lado da barra, mantendo exatamente o
+///   mesmo enquadramento do jogo ("Prévia: ajustada"). Dá para voltar à tela cheia na barra.
+/// - O modelo só se move na tela (a distância da câmera fica fixa), muda de tamanho e gira.
+/// - A câmera (silhueta da criança) continua ligada para ajudar a posicionar os bichos.
 ///
-/// A câmera (silhueta da criança) continua ligada durante a edição, para a pessoa
-/// posicionar os bichos em volta de si mesma.
-///
-/// Mouse: clique seleciona · arrastar move · rodinha muda o tamanho
-/// Teclado: Del apagar · Ctrl+D duplicar · Ctrl+S salvar
+/// Mouse: clique seleciona · arrastar move · rodinha muda o tamanho · botão direito gira
+/// Teclado: Q/E girar · Del apagar · Ctrl+D duplicar · Ctrl+S salvar
 /// </summary>
 public class EditorCena : MonoBehaviour
 {
     /// <summary>
     /// Chamado quando o editor abre. Se a câmera estiver desligada (ex.: a pessoa clicou
     /// "Agora não" no início), ligar aqui o ServidorPython / a silhueta.
-    /// Ex.: EditorCena.AoAbrirEditor = () => FindFirstObjectByType&lt;ServidorPython&gt;()?.IniciarCamera();
     /// </summary>
     public static Action AoAbrirEditor;
 
+    private const float LarguraBarra = 420f;     // em unidades do canvas (referência 1920x1080)
     private const float FatorEscala = 1.12f;
-    private const float LimiarArraste = 4f; // pixels antes de começar a mover
+    private const float PassoGiro = 15f;
+    private const float LimiarArraste = 4f;      // pixels antes de começar a mover
     private const float ProfundidadeSemReferencia = 8f;
 
     /// <summary>Lugares usados quando a cena-base não tem animais originais (viewport, em volta do centro).</summary>
@@ -44,7 +44,25 @@ public class EditorCena : MonoBehaviour
 
     private MontadorCenaPersonalizada montador;
     private Camera cam;
+    private Rect rectOriginalCamera;
+    private Camera camFundo;
+    private bool previaAjustada = true;
+
     private Canvas canvas;
+    private RectTransform barra;
+
+    /// <summary>Canvas da cena-base (silhueta, botão da câmera, número, ☰) que passam a seguir a prévia.</summary>
+    private class CanvasAdaptado
+    {
+        public Canvas canvas;
+        public RenderMode modo;
+        public Camera camera;
+        public float distancia;
+        public CanvasScaler scaler;
+        public CanvasScaler.ScaleMode modoScaler;
+    }
+    private readonly List<CanvasAdaptado> canvasesCena = new List<CanvasAdaptado>();
+    private float proximaBuscaCanvas;
 
     private ModeloInstanciado selecionado;
     private bool alterado;
@@ -52,7 +70,7 @@ public class EditorCena : MonoBehaviour
 
     // arraste
     private bool botaoPressionado, arrastando;
-    private Vector2 mouseInicio;
+    private Vector2 mouseInicio, mouseAnterior;
     private Plane planoArraste;
     private Vector3 deslocamentoArraste;
 
@@ -62,21 +80,24 @@ public class EditorCena : MonoBehaviour
 
     // UI
     private TextMeshProUGUI textoContador, textoNomeSel, textoInfoSel, textoTamanho;
-    private Button botaoPapel, botaoMovimento, botaoAnimacao;
-    private GameObject painelSelecao;
+    private Button botaoPapel, botaoMovimento, botaoAnimacao, botaoGiro, botaoPrevia;
+    private CanvasGroup grupoSelecao;
 
-    // ------------------------------------------------------------------ início
+    // ------------------------------------------------------------------ início / fim
 
     public void Iniciar(MontadorCenaPersonalizada dono, int falhasAoCarregar)
     {
         montador = dono;
         cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+        if (cam != null) rectOriginalCamera = cam.rect;
 
         try { AoAbrirEditor?.Invoke(); }
         catch (Exception e) { Debug.LogException(e); }
 
         CriarContorno();
         CriarInterface();
+        CriarCameraFundo();
+        AdaptarCanvasesDaCena();
         AtualizarContador();
         Selecionar(null);
 
@@ -88,13 +109,15 @@ public class EditorCena : MonoBehaviour
         }
         else if (montador.Objetos.Count == 0)
         {
-            UIFabrica.Aviso(canvas.transform,
-                "Cena vazia: usar \"+ Adicionar animal\" para importar um arquivo .glb.", 5f);
+            Aviso("Cena vazia: usar \"+ Adicionar animal\" para importar um arquivo .glb.", 5f);
         }
     }
 
     private void OnDestroy()
     {
+        RestaurarCanvasesDaCena();
+        if (cam != null) cam.rect = rectOriginalCamera;
+        if (camFundo != null) Destroy(camFundo.gameObject);
         if (canvas != null) Destroy(canvas.gameObject);
         if (contorno != null) Destroy(contorno.gameObject);
     }
@@ -104,22 +127,30 @@ public class EditorCena : MonoBehaviour
     private void Update()
     {
         if (montador == null || canvas == null) return;
-        if (cam == null) cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+        if (cam == null)
+        {
+            cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+            if (cam != null) rectOriginalCamera = cam.rect;
+        }
 
+        AjustarPrevia();
+        AtualizarCanvasesDaCena();
         AtualizarContorno();
 
+        Vector2 mouse = EntradaEditor.PosicaoMouse;
         bool bloqueado = ocupado || UIFabrica.ModaisAbertos > 0 || cam == null;
         if (bloqueado)
         {
             botaoPressionado = arrastando = false;
+            mouseAnterior = mouse;
             return;
         }
 
-        Vector2 mouse = EntradaEditor.PosicaoMouse;
         bool sobreUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        bool naCena = cam.pixelRect.Contains(mouse) && !sobreUI;
 
         // --- clique / arraste
-        if (EntradaEditor.EsquerdoApertou && !sobreUI)
+        if (EntradaEditor.EsquerdoApertou && naCena)
             AoPressionar(mouse);
 
         if (botaoPressionado)
@@ -137,14 +168,172 @@ public class EditorCena : MonoBehaviour
         // --- atalhos do selecionado
         if (selecionado != null)
         {
-            float rolagem = EntradaEditor.Rolagem;
-            if (rolagem != 0f && !sobreUI) Escalar(rolagem > 0 ? FatorEscala : 1f / FatorEscala);
+            if (EntradaEditor.DireitoSegurando && naCena && !arrastando)
+            {
+                float dx = mouse.x - mouseAnterior.x;
+                if (Mathf.Abs(dx) > 0.01f) Girar(dx * 0.4f);
+            }
 
+            float rolagem = EntradaEditor.Rolagem;
+            if (rolagem != 0f && naCena) Escalar(rolagem > 0 ? FatorEscala : 1f / FatorEscala);
+
+            if (EntradaEditor.Apertou(EntradaEditor.Tecla.Q)) Girar(-PassoGiro);
+            if (EntradaEditor.Apertou(EntradaEditor.Tecla.E)) Girar(PassoGiro);
             if (EntradaEditor.Apertou(EntradaEditor.Tecla.Delete)) ApagarSelecionado();
             if (EntradaEditor.Ctrl && EntradaEditor.Apertou(EntradaEditor.Tecla.D)) Duplicar();
         }
 
         if (EntradaEditor.Ctrl && EntradaEditor.Apertou(EntradaEditor.Tecla.S)) Salvar(false);
+
+        mouseAnterior = mouse;
+    }
+
+    // ------------------------------------------------------------------ prévia ao lado da barra
+
+    /// <summary>
+    /// Encolhe a câmera para a área livre à esquerda da barra, mantendo a proporção da tela.
+    /// Assim o enquadramento é idêntico ao do jogo e nada fica escondido atrás da barra.
+    /// </summary>
+    private void AjustarPrevia()
+    {
+        if (cam == null || barra == null) return;
+
+        if (!previaAjustada)
+        {
+            cam.rect = rectOriginalCamera;
+            if (camFundo != null) camFundo.enabled = false;
+            return;
+        }
+
+        float larguraBarraPx = LarguraBarra * canvas.scaleFactor;
+        float livre = Mathf.Clamp01(1f - larguraBarraPx / Mathf.Max(1, Screen.width));
+        cam.rect = new Rect(0f, (1f - livre) * 0.5f, livre, livre);
+        if (camFundo != null) camFundo.enabled = true;
+    }
+
+    /// <summary>Câmera vazia que pinta o fundo das faixas em volta da prévia.</summary>
+    private void CriarCameraFundo()
+    {
+        if (cam == null) return;
+        var go = new GameObject("FundoEditor");
+        camFundo = go.AddComponent<Camera>();
+        camFundo.clearFlags = CameraClearFlags.SolidColor;
+        camFundo.backgroundColor = UIFabrica.CorFundo;
+        camFundo.cullingMask = 0;
+        camFundo.depth = cam.depth - 1;
+        camFundo.rect = new Rect(0, 0, 1, 1);
+    }
+
+    private void AlternarPrevia()
+    {
+        previaAjustada = !previaAjustada;
+        AtualizarBotaoPrevia();
+    }
+
+    private void AtualizarBotaoPrevia()
+    {
+        UIFabrica.DefinirTexto(botaoPrevia, previaAjustada ? "Prévia: ajustada à barra" : "Prévia: tela cheia");
+    }
+
+    // ------------------------------------------------------------------ UI da cena dentro da prévia
+
+    /// <summary>
+    /// Canvas "Screen Space - Overlay" sempre ocupam a tela inteira e ignoram a área da câmera.
+    /// Durante a edição eles viram "Screen Space - Camera" presos à câmera do jogo: assim a UI da
+    /// cena (silhueta, botão da câmera, número, menu ☰) encolhe junto com a prévia, no lugar certo,
+    /// sem ficar atrás da barra lateral. Tudo volta ao normal quando o editor fecha.
+    /// </summary>
+    private void AdaptarCanvasesDaCena()
+    {
+        if (cam == null) return;
+
+        foreach (var c in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (c == null || c == canvas || !c.isRootCanvas) continue;
+            if (c.renderMode != RenderMode.ScreenSpaceOverlay) continue; // os de câmera/mundo já acompanham
+            if (canvasesCena.Exists(a => a.canvas == c)) continue;
+
+            var adaptado = new CanvasAdaptado
+            {
+                canvas = c,
+                modo = c.renderMode,
+                camera = c.worldCamera,
+                distancia = c.planeDistance,
+                scaler = c.GetComponent<CanvasScaler>()
+            };
+
+            // Mesma ordem de desenho de antes, mas na frente de todo o cenário 3D.
+            c.renderMode = RenderMode.ScreenSpaceCamera;
+            c.worldCamera = cam;
+            c.planeDistance = cam.nearClipPlane + 0.05f;
+
+            if (adaptado.scaler != null)
+            {
+                adaptado.modoScaler = adaptado.scaler.uiScaleMode;
+                // O "Scale With Screen Size" olha a tela inteira; aqui a escala é calculada
+                // pelo tamanho da prévia (ver AtualizarCanvasesDaCena).
+                if (adaptado.modoScaler == CanvasScaler.ScaleMode.ScaleWithScreenSize)
+                    adaptado.scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            }
+
+            canvasesCena.Add(adaptado);
+        }
+    }
+
+    private void AtualizarCanvasesDaCena()
+    {
+        if (cam == null) return;
+
+        // Canvas criados depois (ex.: prefab de configurações instanciado pela cena)
+        if (Time.unscaledTime >= proximaBuscaCanvas)
+        {
+            proximaBuscaCanvas = Time.unscaledTime + 1f;
+            AdaptarCanvasesDaCena();
+        }
+
+        Vector2 tamanho = cam.pixelRect.size;
+        foreach (var a in canvasesCena)
+        {
+            if (a.canvas == null) continue;
+            if (a.canvas.worldCamera != cam) a.canvas.worldCamera = cam;
+
+            if (a.scaler != null && a.modoScaler == CanvasScaler.ScaleMode.ScaleWithScreenSize)
+                a.scaler.scaleFactor = FatorDoScaler(a.scaler, tamanho);
+        }
+    }
+
+    private void RestaurarCanvasesDaCena()
+    {
+        foreach (var a in canvasesCena)
+        {
+            if (a.canvas != null)
+            {
+                a.canvas.renderMode = a.modo;
+                a.canvas.worldCamera = a.camera;
+                a.canvas.planeDistance = a.distancia;
+            }
+            if (a.scaler != null) a.scaler.uiScaleMode = a.modoScaler;
+        }
+        canvasesCena.Clear();
+    }
+
+    /// <summary>Mesma conta do CanvasScaler "Scale With Screen Size", mas para um tamanho qualquer.</summary>
+    private static float FatorDoScaler(CanvasScaler s, Vector2 tamanho)
+    {
+        var r = s.referenceResolution;
+        if (r.x <= 0 || r.y <= 0 || tamanho.x <= 0 || tamanho.y <= 0) return 1f;
+
+        switch (s.screenMatchMode)
+        {
+            case CanvasScaler.ScreenMatchMode.Expand:
+                return Mathf.Min(tamanho.x / r.x, tamanho.y / r.y);
+            case CanvasScaler.ScreenMatchMode.Shrink:
+                return Mathf.Max(tamanho.x / r.x, tamanho.y / r.y);
+            default:
+                float logL = Mathf.Log(tamanho.x / r.x, 2f);
+                float logA = Mathf.Log(tamanho.y / r.y, 2f);
+                return Mathf.Pow(2f, Mathf.Lerp(logL, logA, s.matchWidthOrHeight));
+        }
     }
 
     // ------------------------------------------------------------------ seleção e arraste 2D
@@ -158,8 +347,7 @@ public class EditorCena : MonoBehaviour
         botaoPressionado = arrastando = false;
         if (alvo == null) return;
 
-        // Plano de frente para a câmera passando pelo modelo: arrastar move só na tela,
-        // a distância até a câmera não muda (então o tamanho aparente também não).
+        // Plano de frente para a câmera passando pelo modelo: arrastar move só na tela.
         Vector3 pos = alvo.transform.position;
         planoArraste = new Plane(-cam.transform.forward, pos);
 
@@ -175,9 +363,10 @@ public class EditorCena : MonoBehaviour
     {
         if (selecionado == null) return;
 
-        // Não deixa o modelo sair da tela
-        mouse.x = Mathf.Clamp(mouse.x, 0f, Screen.width);
-        mouse.y = Mathf.Clamp(mouse.y, 0f, Screen.height);
+        // Não deixa o modelo sair da área da câmera
+        var r = cam.pixelRect;
+        mouse.x = Mathf.Clamp(mouse.x, r.xMin, r.xMax);
+        mouse.y = Mathf.Clamp(mouse.y, r.yMin, r.yMax);
 
         var raio = cam.ScreenPointToRay(mouse);
         if (!planoArraste.Raycast(raio, out float d)) return;
@@ -219,12 +408,41 @@ public class EditorCena : MonoBehaviour
         var t = selecionado.transform;
         selecionado.DefinirPose(t.localPosition, t.localRotation, t.localScale.x * fator);
         alterado = true;
-        AtualizarTamanho();
+        AtualizarValores();
+    }
+
+    /// <summary>Gira em volta do eixo vertical (vira o bicho para a esquerda/direita).</summary>
+    private void Girar(float graus)
+    {
+        if (selecionado == null) return;
+        var t = selecionado.transform;
+        selecionado.DefinirPose(t.localPosition, Quaternion.Euler(0f, graus, 0f) * t.localRotation, t.localScale.x);
+        alterado = true;
+        AtualizarValores();
+    }
+
+    /// <summary>Deixa o modelo de frente para a câmera de novo.</summary>
+    private void OlharParaCamera()
+    {
+        if (selecionado == null) return;
+        var t = selecionado.transform;
+        selecionado.DefinirPose(t.localPosition, ViradoParaCamera(), t.localScale.x);
+        alterado = true;
+        AtualizarValores();
+    }
+
+    /// <summary>Ângulo do modelo em relação a "de frente para a câmera" (0° = olhando para a criança).</summary>
+    private float AnguloAtual()
+    {
+        if (selecionado == null || cam == null) return 0f;
+        Vector3 frente = selecionado.transform.forward; frente.y = 0f;
+        Vector3 paraCamera = -cam.transform.forward; paraCamera.y = 0f;
+        if (frente.sqrMagnitude < 1e-4f || paraCamera.sqrMagnitude < 1e-4f) return 0f;
+        return Vector3.SignedAngle(paraCamera, frente, Vector3.up);
     }
 
     // ------------------------------------------------------------------ lugares e tamanhos iniciais
 
-    /// <summary>Distância "típica" dos animais até a câmera nesta cena.</summary>
     private float ProfundidadeReferencia()
     {
         float soma = 0f;
@@ -275,7 +493,7 @@ public class EditorCena : MonoBehaviour
 
         if (papel == PapelObjeto.Animal && montador.ContarAnimais() >= CenasFixas.MaxAnimais)
         {
-            UIFabrica.Aviso(canvas.transform, $"A cena já tem {CenasFixas.MaxAnimais} animais (o máximo).");
+            Aviso($"A cena já tem {CenasFixas.MaxAnimais} animais (o máximo).");
             return;
         }
 
@@ -353,7 +571,7 @@ public class EditorCena : MonoBehaviour
                 ? $"com animação ({modelo.Animacoes.Length} clipe{(modelo.Animacoes.Length > 1 ? "s" : "")})"
                 : "sem animação";
             string copias = quantidade > 1 ? $" - {quantidade} cópias criadas" : "";
-            UIFabrica.Aviso(canvas.transform, $"\"{nome}\" importado {sobreAnimacao}{copias}.", 4f);
+            Aviso($"\"{nome}\" importado {sobreAnimacao}{copias}.", 4f);
         }
         catch (Exception e)
         {
@@ -373,7 +591,7 @@ public class EditorCena : MonoBehaviour
 
         if (selecionado.EhAnimal && montador.ContarAnimais() >= CenasFixas.MaxAnimais)
         {
-            UIFabrica.Aviso(canvas.transform, $"Limite de {CenasFixas.MaxAnimais} animais atingido.");
+            Aviso($"Limite de {CenasFixas.MaxAnimais} animais atingido.");
             return;
         }
 
@@ -417,7 +635,7 @@ public class EditorCena : MonoBehaviour
 
         if (d.papel == PapelObjeto.Decoracao && montador.ContarAnimais() >= CenasFixas.MaxAnimais)
         {
-            UIFabrica.Aviso(canvas.transform, $"Limite de {CenasFixas.MaxAnimais} animais atingido.");
+            Aviso($"Limite de {CenasFixas.MaxAnimais} animais atingido.");
             return;
         }
 
@@ -431,7 +649,7 @@ public class EditorCena : MonoBehaviour
         AtualizarContador();
     }
 
-    /// <summary>Alterna entre Parado e Flutuar (o "Passear" mudaria a distância da câmera, então fica de fora).</summary>
+    /// <summary>Alterna entre Parado e Flutuar ("Passear" mudaria a distância da câmera, então fica de fora).</summary>
     private void AlternarMovimento()
     {
         if (selecionado == null || !selecionado.EhAnimal) return;
@@ -468,7 +686,7 @@ public class EditorCena : MonoBehaviour
             string extra = animais < CenasFixas.MaxAnimais
                 ? $" Atenção: só {animais} animal(is); com mais dedos do que isso, nada novo aparece."
                 : "";
-            UIFabrica.Aviso(canvas.transform, "Cena salva." + extra, extra.Length > 0 ? 5f : 2.5f);
+            Aviso("Cena salva." + extra, extra.Length > 0 ? 5f : 2.5f);
         }
         catch (Exception e)
         {
@@ -486,95 +704,106 @@ public class EditorCena : MonoBehaviour
         var t = UIFabrica.CriarTexto(corpo, "Há alterações não salvas nesta cena.", 26, UIFabrica.CorTextoSuave);
         UIFabrica.Layout(t, altura: 40);
         var rodape = UIFabrica.CriarRodape(corpo);
-        UIFabrica.CriarBotao(rodape, "Cancelar", () => Destroy(modal));
-        UIFabrica.CriarBotao(rodape, "Sair sem salvar", () => { Destroy(modal); SessaoCena.VoltarAoMenu(); }, UIFabrica.CorPerigo);
-        UIFabrica.CriarBotao(rodape, "Salvar e sair", () => { Destroy(modal); Salvar(true); }, UIFabrica.CorDestaque);
+        UIFabrica.CriarBotao(rodape, "Cancelar", () => Destroy(modal), null, -1, 60);
+        UIFabrica.CriarBotao(rodape, "Sair sem salvar", () => { Destroy(modal); SessaoCena.VoltarAoMenu(); }, UIFabrica.CorPerigo, -1, 60);
+        UIFabrica.CriarBotao(rodape, "Salvar e sair", () => { Destroy(modal); Salvar(true); }, UIFabrica.CorDestaque, -1, 60);
     }
 
-    // ------------------------------------------------------------------ interface
+    // ------------------------------------------------------------------ interface (barra lateral)
+
+    private void Aviso(string mensagem, float segundos = 3f)
+    {
+        // Centralizado na área da cena (à esquerda da barra), perto do rodapé.
+        float deslocamento = previaAjustada ? -LarguraBarra * 0.5f : 0f;
+        UIFabrica.Aviso(canvas.transform, mensagem, segundos, new Vector2(deslocamento, 40));
+    }
 
     private void CriarInterface()
     {
         canvas = UIFabrica.CriarCanvas("EditorCenaUI", 500);
-        var raiz = canvas.transform;
 
-        // --- barra superior
-        var barra = UIFabrica.CriarImagem(raiz, UIFabrica.CorPainel, "BarraSuperior");
-        var rtBarra = barra.rectTransform;
-        rtBarra.anchorMin = new Vector2(0, 1);
-        rtBarra.anchorMax = new Vector2(1, 1);
-        rtBarra.pivot = new Vector2(0.5f, 1);
-        rtBarra.sizeDelta = new Vector2(0, 84);
+        var fundoBarra = UIFabrica.CriarImagem(canvas.transform, UIFabrica.CorPainel, "BarraLateral");
+        barra = fundoBarra.rectTransform;
+        barra.anchorMin = new Vector2(1, 0);
+        barra.anchorMax = new Vector2(1, 1);
+        barra.pivot = new Vector2(1, 0.5f);
+        barra.sizeDelta = new Vector2(LarguraBarra, 0);
+        barra.anchoredPosition = Vector2.zero;
 
-        var linha = UIFabrica.CriarLinha(barra.transform, 12, -1, 14);
-        UIFabrica.Esticar(linha);
-
-        var titulo = UIFabrica.CriarTexto(linha, "", 28, UIFabrica.CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        UIFabrica.Layout(titulo, 200, 56, 1);
-        titulo.text = $"{montador.Dados.nome}  <size=22><color=#BBC6D6>({CenasFixas.Titulo(montador.Dados.cenaBase)})</color></size>";
-
-        textoContador = UIFabrica.CriarTexto(linha, "", 24, UIFabrica.CorTextoSuave, TextAlignmentOptions.MidlineRight);
-        UIFabrica.Layout(textoContador, 180, 56);
-
-        UIFabrica.CriarBotao(linha, "+ Adicionar animal", () => PedirArquivo(PapelObjeto.Animal), UIFabrica.CorDestaque);
-        UIFabrica.CriarBotao(linha, "+ Decoração", () => PedirArquivo(PapelObjeto.Decoracao));
-        UIFabrica.CriarBotao(linha, "Salvar", () => Salvar(false), UIFabrica.CorAzul, 130);
-        UIFabrica.CriarBotao(linha, "Sair", Sair, null, 110);
-
-        // --- painel do objeto selecionado (lado direito)
-        var painel = UIFabrica.CriarImagem(raiz, UIFabrica.CorPainel, "PainelSelecao");
-        painelSelecao = painel.gameObject;
-        var rtPainel = painel.rectTransform;
-        rtPainel.anchorMin = rtPainel.anchorMax = new Vector2(1, 1);
-        rtPainel.pivot = new Vector2(1, 1);
-        rtPainel.anchoredPosition = new Vector2(-16, -100);
-        rtPainel.sizeDelta = new Vector2(380, 0);
-
-        var v = painel.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.padding = new RectOffset(18, 18, 18, 18);
-        v.spacing = 10;
+        var v = fundoBarra.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(22, 22, 22, 22);
+        v.spacing = 8;
         v.childControlWidth = v.childControlHeight = true;
         v.childForceExpandWidth = true;
         v.childForceExpandHeight = false;
-        painel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        textoNomeSel = UIFabrica.CriarTexto(painel.transform, "", 28, UIFabrica.CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        UIFabrica.Layout(textoNomeSel, altura: 40);
-        textoInfoSel = UIFabrica.CriarTexto(painel.transform, "", 21, UIFabrica.CorTextoSuave);
+        var b = barra.transform;
+
+        // --- cabeçalho
+        var titulo = UIFabrica.CriarTexto(b, montador.Dados.nome, 30, UIFabrica.CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        UIFabrica.Layout(titulo, altura: 38);
+        var sub = UIFabrica.CriarTexto(b, "Ambiente: " + CenasFixas.Titulo(montador.Dados.cenaBase), 20, UIFabrica.CorTextoSuave);
+        UIFabrica.Layout(sub, altura: 24);
+        textoContador = UIFabrica.CriarTexto(b, "", 22, UIFabrica.CorTextoSuave);
+        UIFabrica.Layout(textoContador, altura: 28);
+
+        UIFabrica.CriarBotao(b, "+ Adicionar animal", () => PedirArquivo(PapelObjeto.Animal), UIFabrica.CorDestaque, -1, 52);
+        UIFabrica.CriarBotao(b, "+ Adicionar decoração", () => PedirArquivo(PapelObjeto.Decoracao), null, -1, 48);
+
+        UIFabrica.Espacador(b, 0, 0).GetComponent<LayoutElement>().preferredHeight = 4;
+        UIFabrica.CriarDivisor(b);
+        UIFabrica.CriarSecao(b, "Modelo selecionado");
+
+        // --- grupo do selecionado (fica sempre no lugar; só desativa quando não há seleção)
+        var grupo = UIFabrica.CriarColuna(b, 8);
+        grupoSelecao = grupo.gameObject.AddComponent<CanvasGroup>();
+        var g = grupo.transform;
+
+        textoNomeSel = UIFabrica.CriarTexto(g, "", 26, UIFabrica.CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        UIFabrica.Layout(textoNomeSel, altura: 32);
+        textoInfoSel = UIFabrica.CriarTexto(g, "", 19, UIFabrica.CorTextoSuave);
         textoInfoSel.textWrappingMode = TextWrappingModes.Normal;
         textoInfoSel.overflowMode = TextOverflowModes.Overflow;
-        UIFabrica.Layout(textoInfoSel, altura: 58);
+        UIFabrica.Layout(textoInfoSel, altura: 48);
 
-        // Tamanho: o controle principal, com botões grandes
-        var rotuloTam = UIFabrica.CriarTexto(painel.transform, "Tamanho", 22, UIFabrica.CorTextoSuave);
-        UIFabrica.Layout(rotuloTam, altura: 30);
-        var linhaTam = UIFabrica.CriarLinha(painel.transform, 10, 64);
-        Expandir(UIFabrica.CriarBotao(linhaTam, "-", () => Escalar(1f / FatorEscala), null, -1, 64, 40));
-        textoTamanho = UIFabrica.CriarTexto(linhaTam, "", 24, UIFabrica.CorTexto, TextAlignmentOptions.Center);
-        UIFabrica.Layout(textoTamanho, 90, 64);
-        Expandir(UIFabrica.CriarBotao(linhaTam, "+", () => Escalar(FatorEscala), null, -1, 64, 40));
+        // Tamanho:  [ - ]  Tamanho 1.20  [ + ]
+        var linhaTam = UIFabrica.CriarLinha(g, 8, 52);
+        UIFabrica.CriarBotao(linhaTam, "-", () => Escalar(1f / FatorEscala), null, 64, 52, 34);
+        textoTamanho = UIFabrica.CriarTexto(linhaTam, "", 21, UIFabrica.CorTexto, TextAlignmentOptions.Center);
+        UIFabrica.Layout(textoTamanho, 0, 52, 1);
+        UIFabrica.CriarBotao(linhaTam, "+", () => Escalar(FatorEscala), null, 64, 52, 34);
 
-        botaoPapel = UIFabrica.CriarBotao(painel.transform, "Tipo", AlternarPapel, null, -1, 50);
-        botaoMovimento = UIFabrica.CriarBotao(painel.transform, "Movimento", AlternarMovimento, null, -1, 50);
-        botaoAnimacao = UIFabrica.CriarBotao(painel.transform, "Animação", ProximaAnimacao, null, -1, 50);
+        // Giro:  [ < ]  [ Giro 0° ] (clique = de frente)  [ > ]
+        var linhaGiro = UIFabrica.CriarLinha(g, 8, 52);
+        UIFabrica.CriarBotao(linhaGiro, "<", () => Girar(-PassoGiro), null, 64, 52, 30);
+        botaoGiro = UIFabrica.CriarBotao(linhaGiro, "Giro 0°", OlharParaCamera, UIFabrica.CorLinha, 0, 52, 21);
+        UIFabrica.Layout(botaoGiro, 0, 52, 1);
+        UIFabrica.CriarBotao(linhaGiro, ">", () => Girar(PassoGiro), null, 64, 52, 30);
 
-        var linhaAcoes = UIFabrica.CriarLinha(painel.transform, 10, 50);
-        Expandir(UIFabrica.CriarBotao(linhaAcoes, "Duplicar", Duplicar, null, -1, 50));
-        Expandir(UIFabrica.CriarBotao(linhaAcoes, "Apagar", ApagarSelecionado, UIFabrica.CorPerigo, -1, 50));
+        botaoPapel = UIFabrica.CriarBotao(g, "Tipo", AlternarPapel, null, -1, 46, 22);
+        botaoMovimento = UIFabrica.CriarBotao(g, "Movimento", AlternarMovimento, null, -1, 46, 22);
+        botaoAnimacao = UIFabrica.CriarBotao(g, "Animação", ProximaAnimacao, null, -1, 46, 22);
 
-        // --- ajuda no rodapé
-        var ajuda = UIFabrica.CriarImagem(raiz, new Color(0, 0, 0, 0.55f), "Ajuda");
-        ajuda.raycastTarget = false;
-        var rtAjuda = ajuda.rectTransform;
-        rtAjuda.anchorMin = new Vector2(0, 0);
-        rtAjuda.anchorMax = new Vector2(1, 0);
-        rtAjuda.pivot = new Vector2(0.5f, 0);
-        rtAjuda.sizeDelta = new Vector2(0, 44);
-        var textoAjuda = UIFabrica.CriarTexto(ajuda.transform,
-            "Clique: selecionar   ·   Arrastar: mover na tela   ·   Rodinha ou +/-: tamanho   ·   " +
-            "Del: apagar   ·   Ctrl+D: duplicar   ·   Ctrl+S: salvar",
-            20, UIFabrica.CorTextoSuave, TextAlignmentOptions.Center);
-        UIFabrica.Esticar(textoAjuda.rectTransform, 6);
+        var linhaAcoes = UIFabrica.CriarLinha(g, 8, 46);
+        Expandir(UIFabrica.CriarBotao(linhaAcoes, "Duplicar", Duplicar, null, -1, 46, 22));
+        Expandir(UIFabrica.CriarBotao(linhaAcoes, "Apagar", ApagarSelecionado, UIFabrica.CorPerigo, -1, 46, 22));
+
+        // --- empurra o resto para o rodapé da barra
+        UIFabrica.Espacador(b, 0, 1);
+
+        botaoPrevia = UIFabrica.CriarBotao(b, "Prévia", AlternarPrevia, UIFabrica.CorLinha, -1, 44, 20);
+        AtualizarBotaoPrevia();
+
+        var ajuda = UIFabrica.CriarTexto(b,
+            "Arrastar: mover  ·  Rodinha: tamanho\nBotão direito ou Q/E: girar\nDel: apagar  ·  Ctrl+D: duplicar  ·  Ctrl+S: salvar",
+            17, UIFabrica.CorTextoSuave, TextAlignmentOptions.TopLeft);
+        ajuda.textWrappingMode = TextWrappingModes.Normal;
+        ajuda.overflowMode = TextOverflowModes.Overflow;
+        UIFabrica.Layout(ajuda, altura: 66);
+
+        var linhaFim = UIFabrica.CriarLinha(b, 10, 54);
+        Expandir(UIFabrica.CriarBotao(linhaFim, "Salvar", () => Salvar(false), UIFabrica.CorAzul, -1, 54));
+        Expandir(UIFabrica.CriarBotao(linhaFim, "Sair", Sair, null, -1, 54));
     }
 
     private static void Expandir(Button b) => UIFabrica.Layout(b, 0, -1, 1);
@@ -583,19 +812,38 @@ public class EditorCena : MonoBehaviour
     {
         int n = montador.ContarAnimais();
         textoContador.text = $"Animais: {n}/{CenasFixas.MaxAnimais}";
-        textoContador.color = n == CenasFixas.MaxAnimais ? UIFabrica.CorTextoSuave : new Color(1f, 0.8f, 0.35f);
+        textoContador.color = n == CenasFixas.MaxAnimais ? UIFabrica.CorTextoSuave : UIFabrica.CorDestaque;
     }
 
-    private void AtualizarTamanho()
+    private void AtualizarValores()
     {
-        if (selecionado != null) textoTamanho.text = selecionado.transform.localScale.x.ToString("0.00");
+        if (selecionado == null) return;
+        textoTamanho.text = $"Tamanho {selecionado.transform.localScale.x:0.00}";
+        UIFabrica.DefinirTexto(botaoGiro, $"Giro {Mathf.RoundToInt(AnguloAtual())}°");
     }
 
     private void AtualizarPainel()
     {
-        if (painelSelecao == null) return;
-        painelSelecao.SetActive(selecionado != null);
-        if (selecionado == null) return;
+        if (grupoSelecao == null) return;
+
+        bool tem = selecionado != null;
+        grupoSelecao.interactable = tem;
+        grupoSelecao.blocksRaycasts = tem;
+        grupoSelecao.alpha = tem ? 1f : 0.35f;
+
+        if (!tem)
+        {
+            textoNomeSel.text = "Nenhum";
+            textoInfoSel.text = "Clicar em um modelo na cena para editar.";
+            textoTamanho.text = "Tamanho";
+            UIFabrica.DefinirTexto(botaoGiro, "Giro");
+            UIFabrica.DefinirTexto(botaoPapel, "Tipo");
+            UIFabrica.DefinirTexto(botaoMovimento, "Movimento");
+            UIFabrica.DefinirTexto(botaoAnimacao, "Animação");
+            botaoMovimento.gameObject.SetActive(true);
+            botaoAnimacao.gameObject.SetActive(true);
+            return;
+        }
 
         var d = selecionado.Dados;
         var m = selecionado.Modelo;
@@ -628,7 +876,7 @@ public class EditorCena : MonoBehaviour
         botaoAnimacao.interactable = m.Animacoes.Length > 1;
         UIFabrica.DefinirTexto(botaoAnimacao, "Animação: " + d.animacao);
 
-        AtualizarTamanho();
+        AtualizarValores();
     }
 
     // ------------------------------------------------------------------ contorno da seleção
@@ -646,7 +894,7 @@ public class EditorCena : MonoBehaviour
         var shader = Shader.Find("Sprites/Default");
         if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader != null) contorno.material = new Material(shader);
-        contorno.startColor = contorno.endColor = new Color(1f, 0.85f, 0.1f, 1f);
+        contorno.startColor = contorno.endColor = UIFabrica.CorDestaque;
         contorno.enabled = false;
     }
 

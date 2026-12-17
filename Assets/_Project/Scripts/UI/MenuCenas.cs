@@ -2,33 +2,72 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
-/// Menu em lista das cenas: as 3 cenas do jogo no topo, o botão "Criar Cena" e,
-/// abaixo, as cenas criadas pelo usuário com Jogar / Editar / Renomear / Duplicar / Apagar.
+/// Lista das cenas: as 3 cenas do jogo no topo, o botão "Criar Cena" e, abaixo,
+/// as cenas criadas pelo usuário com Jogar / Editar / Renomear / Duplicar / Apagar.
 ///
-/// Uso: colocar em qualquer GameObject da cena MenuPrincipal.
-/// - Sem "area": cria um Canvas próprio ocupando a tela.
-/// - Com "area": desenha a lista dentro desse RectTransform (ex.: no lugar dos botões antigos).
+/// O GeradorMenus coloca este componente no MenuPrincipal, desenhando dentro da área
+/// onde antes ficavam os cartões. Assim o balão da câmera continua por cima de tudo.
+/// Sem "area", cria um Canvas próprio em tela cheia.
 /// </summary>
 public class MenuCenas : MonoBehaviour
 {
-    [Tooltip("Opcional. Vazio = Canvas próprio em tela cheia.")]
+    [Tooltip("Onde a lista é desenhada. Vazio = Canvas próprio em tela cheia.")]
     [SerializeField] private RectTransform area;
-    [Tooltip("Ordem do Canvas próprio. Deixar abaixo do diálogo de consentimento da câmera.")]
+    [Tooltip("Sprite de cantos arredondados (UI/Skin/UISprite). O GeradorMenus preenche.")]
+    [SerializeField] private Sprite spriteArredondado;
+    [Tooltip("Ordem do Canvas próprio (só sem 'area').")]
     [SerializeField] private int ordemCanvas = 10;
     [SerializeField] private bool abrirAoIniciar = true;
-    [SerializeField] private string titulo = "Escolher cena";
-    [Tooltip("Objetos escondidos enquanto a lista está aberta (ex.: os botões antigos Aquário/Jardim/Cerrado).")]
+    [Tooltip("Título acima da lista. Vazio = sem título (o menu gerado já tem o seu).")]
+    [SerializeField] private string titulo = "";
+    [Tooltip("Objetos escondidos enquanto a lista está aberta.")]
     [SerializeField] private GameObject[] esconderEnquantoAberto = Array.Empty<GameObject>();
+
+    [Tooltip("Quem carrega as cenas enquanto o menu estiver aberto (o GeradorMenus liga ao " +
+             "MenuPrincipal.CarregarCena). Vazio = SceneManager.LoadScene.")]
+    public UnityEvent<string> aoCarregarCena = new UnityEvent<string>();
+
+    // Mesmas cores dos antigos cartões do GeradorMenus
+    private static readonly Color[] CoresCenasFixas =
+    {
+        UIFabrica.Hex("#4FB3D9"), // Aquário
+        UIFabrica.Hex("#F2B33D"), // Jardim
+        UIFabrica.Hex("#8CC63F"), // Cerrado
+    };
 
     private Canvas canvasProprio;
     private Transform raizModais;
     private GameObject painel;
     private RectTransform conteudo;
 
+    /// <summary>Usado pelo GeradorMenus ao montar a cena.</summary>
+    public void Configurar(RectTransform areaLista, Sprite sprite, string tituloLista)
+    {
+        area = areaLista;
+        spriteArredondado = sprite;
+        titulo = tituloLista;
+    }
+
     // ------------------------------------------------------------------ ciclo de vida
+
+    private void Awake()
+    {
+        if (spriteArredondado != null) UIFabrica.SpriteArredondado = spriteArredondado;
+
+        // Entrar numa cena (fixa ou personalizada) passa pelo mesmo caminho dos antigos cartões.
+        if (aoCarregarCena != null && aoCarregarCena.GetPersistentEventCount() > 0)
+            SessaoCena.CarregarCenaUnity = CarregarPeloMenu;
+    }
+
+    private void CarregarPeloMenu(string cena)
+    {
+        if (this != null) aoCarregarCena.Invoke(cena);
+        else SessaoCena.CarregadorPadrao(cena);
+    }
 
     private void Start()
     {
@@ -42,6 +81,8 @@ public class MenuCenas : MonoBehaviour
     private void OnDestroy()
     {
         if (canvasProprio != null) Destroy(canvasProprio.gameObject);
+        if (SessaoCena.CarregarCenaUnity == new Action<string>(CarregarPeloMenu))
+            SessaoCena.CarregarCenaUnity = SessaoCena.CarregadorPadrao;
     }
 
     public void Abrir()
@@ -64,43 +105,49 @@ public class MenuCenas : MonoBehaviour
     {
         if (painel != null) return;
 
-        RectTransform rtPainel;
+        RectTransform caixa;
         if (area == null)
         {
             canvasProprio = UIFabrica.CriarCanvas("MenuCenasUI", ordemCanvas);
             raizModais = canvasProprio.transform;
 
-            var fundo = UIFabrica.CriarImagem(canvasProprio.transform, new Color(0, 0, 0, 0.35f), "MenuCenas");
+            var fundo = UIFabrica.CriarImagem(canvasProprio.transform, UIFabrica.CorSombra, "MenuCenas");
             UIFabrica.Esticar(fundo.rectTransform);
             painel = fundo.gameObject;
 
-            var caixa = UIFabrica.CriarImagem(fundo.transform, UIFabrica.CorPainel, "Caixa");
-            rtPainel = caixa.rectTransform;
-            rtPainel.anchorMin = rtPainel.anchorMax = rtPainel.pivot = new Vector2(0.5f, 0.5f);
-            rtPainel.sizeDelta = new Vector2(1400, 940);
+            var img = UIFabrica.CriarImagem(fundo.transform, UIFabrica.CorPainel, "Caixa");
+            UIFabrica.Arredondar(img, 0.2f);
+            caixa = img.rectTransform;
+            caixa.anchorMin = caixa.anchorMax = caixa.pivot = new Vector2(0.5f, 0.5f);
+            caixa.sizeDelta = new Vector2(1400, 940);
         }
         else
         {
+            // Modais vão para o canvas raiz, por cima do menu (o balão da câmera já foi respondido
+            // quando alguém consegue clicar na lista).
             var canvasPai = area.GetComponentInParent<Canvas>();
             raizModais = canvasPai != null ? canvasPai.rootCanvas.transform : area;
 
-            var caixa = UIFabrica.CriarImagem(area, UIFabrica.CorPainel, "MenuCenas");
-            rtPainel = caixa.rectTransform;
-            UIFabrica.Esticar(rtPainel);
+            caixa = UIFabrica.CriarRect("MenuCenas", area);
+            UIFabrica.Esticar(caixa);
             painel = caixa.gameObject;
         }
 
-        var v = rtPainel.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.padding = new RectOffset(28, 28, 24, 24);
-        v.spacing = 14;
+        var v = caixa.gameObject.AddComponent<VerticalLayoutGroup>();
+        int pad = area == null ? 28 : 0;
+        v.padding = new RectOffset(pad, pad, pad, pad);
+        v.spacing = 12;
         v.childControlWidth = v.childControlHeight = true;
         v.childForceExpandWidth = true;
         v.childForceExpandHeight = false;
 
-        var t = UIFabrica.CriarTexto(rtPainel, titulo, 40, UIFabrica.CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        UIFabrica.Layout(t, altura: 56);
+        if (!string.IsNullOrEmpty(titulo))
+        {
+            var t = UIFabrica.CriarTexto(caixa, titulo, 40, UIFabrica.CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            UIFabrica.Layout(t, altura: 56);
+        }
 
-        var lista = UIFabrica.CriarLista(rtPainel, out conteudo, 10);
+        var lista = UIFabrica.CriarLista(caixa, out conteudo, 10);
         UIFabrica.Layout(lista, flexAltura: 1);
     }
 
@@ -111,33 +158,29 @@ public class MenuCenas : MonoBehaviour
         if (conteudo == null) return;
         UIFabrica.Limpar(conteudo);
 
-        Secao("Cenas do jogo");
-        foreach (var fixa in CenasFixas.Todas)
-            LinhaFixa(fixa);
-
-        var criar = UIFabrica.CriarBotao(conteudo, "+  Criar Cena", AbrirDialogoCriar, UIFabrica.CorDestaque, 0, 66, 28);
-        UIFabrica.Layout(criar, altura: 66);
+        UIFabrica.CriarSecao(conteudo, "Cenas do jogo");
+        for (int i = 0; i < CenasFixas.Todas.Length; i++)
+            LinhaFixa(CenasFixas.Todas[i], CoresCenasFixas[i % CoresCenasFixas.Length], i + 1);
 
         List<DadosCena> cenas;
         try { cenas = RepositorioCenas.Listar(); }
         catch (Exception e)
         {
-            Secao("Minhas cenas");
+            UIFabrica.CriarSecao(conteudo, "Minhas cenas");
             Texto("Erro ao ler as cenas: " + e.Message);
             return;
         }
 
-        Secao($"Minhas cenas ({cenas.Count})");
+        // Cabeçalho "Minhas cenas" com o botão Criar Cena ao lado
+        var cab = UIFabrica.CriarLinha(conteudo, 12, 64);
+        var secao = UIFabrica.CriarSecao(cab, $"Minhas cenas ({cenas.Count})");
+        UIFabrica.Layout(secao, 100, 58, 1);
+        UIFabrica.CriarBotao(cab, "+  Criar Cena", AbrirDialogoCriar, UIFabrica.CorDestaque, 240, 56, 24);
+
         if (cenas.Count == 0)
-            Texto("Nenhuma cena criada ainda. Usar \"Criar Cena\" para montar uma com seus próprios modelos .glb.");
+            Texto("Nenhuma cena criada ainda. Usar \"Criar Cena\" para montar uma com modelos .glb próprios.");
         else
             foreach (var c in cenas) LinhaPersonalizada(c);
-    }
-
-    private void Secao(string texto)
-    {
-        var t = UIFabrica.CriarTexto(conteudo, texto, 26, UIFabrica.CorTextoSuave, TextAlignmentOptions.BottomLeft, FontStyles.Bold);
-        UIFabrica.Layout(t, altura: 50);
     }
 
     private void Texto(string texto)
@@ -147,31 +190,41 @@ public class MenuCenas : MonoBehaviour
         UIFabrica.Layout(t, altura: 60);
     }
 
-    private RectTransform NovaLinha(out RectTransform colunaTexto, string nome, string detalhe)
+    private RectTransform NovaLinha(string nome, string detalhe, Color? corMarca, string marca)
     {
         var fundo = UIFabrica.CriarImagem(conteudo, UIFabrica.CorLinha, "Item");
+        UIFabrica.Arredondar(fundo, 0.25f);
         var h = fundo.gameObject.AddComponent<HorizontalLayoutGroup>();
-        h.padding = new RectOffset(18, 14, 10, 10);
-        h.spacing = 10;
+        h.padding = new RectOffset(16, 14, 10, 10);
+        h.spacing = 14;
         h.childAlignment = TextAnchor.MiddleLeft;
         h.childControlWidth = h.childControlHeight = true;
         h.childForceExpandWidth = h.childForceExpandHeight = false;
-        UIFabrica.Layout(fundo, altura: 88);
+        UIFabrica.Layout(fundo, altura: 86);
 
-        colunaTexto = UIFabrica.CriarColuna(fundo.transform, 2);
-        UIFabrica.Layout(colunaTexto, 200, 68, 1);
-        var n = UIFabrica.CriarTexto(colunaTexto, nome, 28, UIFabrica.CorTexto, TextAlignmentOptions.BottomLeft, FontStyles.Bold);
+        // Marca colorida à esquerda (número da cena fixa, ou inicial da personalizada)
+        var circulo = UIFabrica.CriarImagem(fundo.transform, corMarca ?? UIFabrica.CorBotao, "Marca");
+        UIFabrica.Arredondar(circulo, 0.12f);
+        circulo.raycastTarget = false;
+        UIFabrica.Layout(circulo, 60, 60);
+        var letra = UIFabrica.CriarTexto(circulo.transform, marca, 30,
+            UIFabrica.CorTextoPara(corMarca ?? UIFabrica.CorBotao), TextAlignmentOptions.Center, FontStyles.Bold);
+        UIFabrica.Esticar(letra.rectTransform);
+
+        var coluna = UIFabrica.CriarColuna(fundo.transform, 2);
+        UIFabrica.Layout(coluna, 200, 66, 1);
+        var n = UIFabrica.CriarTexto(coluna, nome, 28, UIFabrica.CorTexto, TextAlignmentOptions.BottomLeft, FontStyles.Bold);
         UIFabrica.Layout(n, altura: 36);
-        var d = UIFabrica.CriarTexto(colunaTexto, detalhe, 20, UIFabrica.CorTextoSuave, TextAlignmentOptions.TopLeft);
+        var d = UIFabrica.CriarTexto(coluna, detalhe, 20, UIFabrica.CorTextoSuave, TextAlignmentOptions.TopLeft);
         UIFabrica.Layout(d, altura: 28);
 
         return (RectTransform)fundo.transform;
     }
 
-    private void LinhaFixa(CenasFixas.Info info)
+    private void LinhaFixa(CenasFixas.Info info, Color cor, int numero)
     {
-        var linha = NovaLinha(out _, info.titulo, info.descricao);
-        UIFabrica.CriarBotao(linha, "Jogar", () => SessaoCena.AbrirFixa(info.cena), UIFabrica.CorDestaque, 150, 60, 26);
+        var linha = NovaLinha(info.titulo, info.descricao, cor, numero.ToString());
+        UIFabrica.CriarBotao(linha, "Entrar", () => SessaoCena.AbrirFixa(info.cena), UIFabrica.CorVerde, 150, 58, 24);
     }
 
     private void LinhaPersonalizada(DadosCena cena)
@@ -180,17 +233,21 @@ public class MenuCenas : MonoBehaviour
         int animais = cena.ContarAnimais();
 
         string detalhe = $"{CenasFixas.Titulo(cena.cenaBase)}  ·  {animais} animal(is)  ·  editada em {cena.DataModificacao:dd/MM/yyyy HH:mm}";
-        if (!baseOk) detalhe += "  ·  <color=#FF8A80>ambiente não encontrado</color>";
+        if (!baseOk) detalhe += "  ·  <color=#F3A48E>ambiente não encontrado</color>";
 
-        var linha = NovaLinha(out _, cena.nome, detalhe);
+        string inicial = string.IsNullOrEmpty(cena.nome) ? "?" : cena.nome.Substring(0, 1).ToUpperInvariant();
+        int indiceBase = Array.FindIndex(CenasFixas.Todas, f => f.cena == cena.cenaBase);
+        Color? cor = indiceBase >= 0 ? CoresCenasFixas[indiceBase % CoresCenasFixas.Length] : (Color?)null;
 
-        var jogar = UIFabrica.CriarBotao(linha, "Jogar", () => Jogar(cena), UIFabrica.CorDestaque, 130, 60);
-        var editar = UIFabrica.CriarBotao(linha, "Editar", () => SessaoCena.Editar(cena), UIFabrica.CorAzul, 130, 60);
+        var linha = NovaLinha(cena.nome, detalhe, cor, inicial);
+
+        var jogar = UIFabrica.CriarBotao(linha, "Entrar", () => Jogar(cena), UIFabrica.CorVerde, 130, 58);
+        var editar = UIFabrica.CriarBotao(linha, "Editar", () => SessaoCena.Editar(cena), UIFabrica.CorAzul, 120, 58);
         jogar.interactable = editar.interactable = baseOk;
 
-        UIFabrica.CriarBotao(linha, "Renomear", () => Renomear(cena), null, -1, 60);
-        UIFabrica.CriarBotao(linha, "Duplicar", () => Duplicar(cena), null, -1, 60);
-        UIFabrica.CriarBotao(linha, "Apagar", () => Apagar(cena), UIFabrica.CorPerigo, -1, 60);
+        UIFabrica.CriarBotao(linha, "Renomear", () => Renomear(cena), null, -1, 58, 22);
+        UIFabrica.CriarBotao(linha, "Duplicar", () => Duplicar(cena), null, -1, 58, 22);
+        UIFabrica.CriarBotao(linha, "Apagar", () => Apagar(cena), UIFabrica.CorPerigo, -1, 58, 22);
     }
 
     // ------------------------------------------------------------------ ações
@@ -237,35 +294,35 @@ public class MenuCenas : MonoBehaviour
     {
         var modal = UIFabrica.CriarModal(raizModais, "Criar cena", out var corpo, 820);
 
-        var rotuloNome = UIFabrica.CriarTexto(corpo, "Nome", 22, UIFabrica.CorTextoSuave);
-        UIFabrica.Layout(rotuloNome, altura: 30);
+        UIFabrica.CriarSecao(corpo, "Nome");
         var campo = UIFabrica.CriarInput(corpo, "Nome da cena", RepositorioCenas.SugerirNome(), RepositorioCenas.TamanhoMaximoNome);
 
-        var rotuloBase = UIFabrica.CriarTexto(corpo, "Ambiente (cenário, câmera e sons vêm dele)", 22, UIFabrica.CorTextoSuave);
-        UIFabrica.Layout(rotuloBase, altura: 30);
+        UIFabrica.CriarSecao(corpo, "Ambiente (cenário, câmera e sons vêm dele)");
 
         string escolhida = CenasFixas.Todas[0].cena;
-        var botoes = new List<(Button botao, string cena)>();
-        var linhaBase = UIFabrica.CriarLinha(corpo, 10, 60);
-        foreach (var fixa in CenasFixas.Todas)
+        var botoes = new List<(Button botao, string cena, Color cor)>();
+        var linhaBase = UIFabrica.CriarLinha(corpo, 12, 62);
+        for (int i = 0; i < CenasFixas.Todas.Length; i++)
         {
+            var fixa = CenasFixas.Todas[i];
             string cenaUnity = fixa.cena;
-            var b = UIFabrica.CriarBotao(linhaBase, fixa.titulo, null, null, 0, 58);
+            var cor = CoresCenasFixas[i % CoresCenasFixas.Length];
+            var b = UIFabrica.CriarBotao(linhaBase, fixa.titulo, null, null, 0, 60);
             UIFabrica.Layout(b, 0, -1, 1);
             b.onClick.AddListener(() => { escolhida = cenaUnity; Pintar(); });
-            botoes.Add((b, cenaUnity));
+            botoes.Add((b, cenaUnity, cor));
         }
         Pintar();
 
         var rodape = UIFabrica.CriarRodape(corpo);
-        UIFabrica.CriarBotao(rodape, "Cancelar", () => Destroy(modal));
-        UIFabrica.CriarBotao(rodape, "Criar e editar", Criar, UIFabrica.CorDestaque);
+        UIFabrica.CriarBotao(rodape, "Cancelar", () => Destroy(modal), null, -1, 60);
+        UIFabrica.CriarBotao(rodape, "Criar e editar", Criar, UIFabrica.CorDestaque, -1, 60);
         campo.onSubmit.AddListener(_ => Criar());
 
         void Pintar()
         {
-            foreach (var (botao, cenaUnity) in botoes)
-                UIFabrica.DefinirCor(botao, cenaUnity == escolhida ? UIFabrica.CorAzul : UIFabrica.CorBotao);
+            foreach (var (botao, cenaUnity, cor) in botoes)
+                UIFabrica.DefinirCor(botao, cenaUnity == escolhida ? cor : UIFabrica.CorBotao);
         }
 
         void Criar()

@@ -8,21 +8,32 @@ using Object = UnityEngine.Object;
 /// <summary>
 /// Monta interface uGUI + TextMeshPro por código, para o menu de cenas e o editor
 /// não dependerem de prefabs ligados no Inspector.
-/// Usa a fonte padrão do TMP (TMP Settings), a mesma do resto do jogo.
+/// Usa a mesma paleta do GeradorMenus (noite no cerrado + ipê amarelo) e a fonte padrão do TMP.
 /// </summary>
 public static class UIFabrica
 {
-    // ------------------------------------------------------------------ tema
+    // ------------------------------------------------------------------ paleta (igual ao GeradorMenus)
 
-    public static readonly Color CorSombra = new Color(0f, 0f, 0f, 0.65f);
-    public static readonly Color CorPainel = new Color(0.11f, 0.13f, 0.18f, 0.97f);
-    public static readonly Color CorLinha = new Color(0.17f, 0.20f, 0.27f, 1f);
-    public static readonly Color CorBotao = new Color(0.25f, 0.29f, 0.38f, 1f);
-    public static readonly Color CorDestaque = new Color(0.18f, 0.62f, 0.36f, 1f);
-    public static readonly Color CorAzul = new Color(0.19f, 0.47f, 0.80f, 1f);
-    public static readonly Color CorPerigo = new Color(0.78f, 0.25f, 0.25f, 1f);
-    public static readonly Color CorTexto = Color.white;
-    public static readonly Color CorTextoSuave = new Color(0.74f, 0.79f, 0.86f, 1f);
+    public static readonly Color CorSombra = new Color(0f, 0f, 0f, 0.55f);
+    public static readonly Color CorFundo = Hex("#10201A");
+    public static readonly Color CorPainel = Hex("#172821");
+    public static readonly Color CorLinha = Hex("#1D3329");     // "cartão"
+    public static readonly Color CorBotao = Hex("#2A4337");
+    public static readonly Color CorCampo = Hex("#0E1A15");
+    public static readonly Color CorDestaque = Hex("#F2B33D");  // ipê amarelo (ação principal)
+    public static readonly Color CorVerde = Hex("#8CC63F");
+    public static readonly Color CorAzul = Hex("#4FB3D9");
+    public static readonly Color CorPerigo = Hex("#3A2622");
+    public static readonly Color CorPerigoTexto = Hex("#F3A48E");
+    public static readonly Color CorTexto = Hex("#F2F5F0");
+    public static readonly Color CorTextoSuave = Hex("#9DB3A6");
+    public static readonly Color CorTextoEscuro = Hex("#13221C");
+
+    /// <summary>
+    /// Sprite com cantos arredondados (o UISprite da Unity). O MenuCenas preenche isto ao iniciar,
+    /// e como é estático vale também para o editor de cena. Sem ele, os cantos ficam retos.
+    /// </summary>
+    public static Sprite SpriteArredondado;
 
     /// <summary>Quantos diálogos modais estão abertos (o editor ignora atalhos enquanto houver algum).</summary>
     public static int ModaisAbertos { get; internal set; }
@@ -70,6 +81,7 @@ public static class UIFabrica
     {
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.offsetMin = new Vector2(margem, margem);
         rt.offsetMax = new Vector2(-margem, -margem);
     }
@@ -94,6 +106,16 @@ public static class UIFabrica
         return img;
     }
 
+    /// <summary>Aplica cantos arredondados (menor multiplicador = cantos mais redondos).</summary>
+    public static Image Arredondar(Image img, float multiplicador = 0.35f)
+    {
+        if (SpriteArredondado == null || img == null) return img;
+        img.sprite = SpriteArredondado;
+        img.type = Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = multiplicador;
+        return img;
+    }
+
     public static TextMeshProUGUI CriarTexto(Transform pai, string texto, float tamanho = 26,
                                              Color? cor = null,
                                              TextAlignmentOptions alinhamento = TextAlignmentOptions.MidlineLeft,
@@ -109,6 +131,23 @@ public static class UIFabrica
         t.raycastTarget = false;
         t.overflowMode = TextOverflowModes.Ellipsis;
         return t;
+    }
+
+    /// <summary>Título de seção em amarelo, espaçado (igual ao "ÁUDIO"/"VÍDEO" das configurações).</summary>
+    public static TextMeshProUGUI CriarSecao(Transform pai, string texto)
+    {
+        var t = CriarTexto(pai, texto.ToUpperInvariant(), 18, CorDestaque, TextAlignmentOptions.BottomLeft, FontStyles.Bold);
+        t.characterSpacing = 10;
+        Layout(t, altura: 30);
+        return t;
+    }
+
+    public static Image CriarDivisor(Transform pai)
+    {
+        var d = CriarImagem(pai, CorBotao, "Divisor");
+        d.raycastTarget = false;
+        Layout(d, altura: 2);
+        return d;
     }
 
     // ------------------------------------------------------------------ layout
@@ -143,10 +182,10 @@ public static class UIFabrica
         return rt;
     }
 
-    public static RectTransform Espacador(Transform pai, float flex = 1)
+    public static RectTransform Espacador(Transform pai, float flexLargura = 0, float flexAltura = 0)
     {
         var rt = CriarRect("Espaco", pai);
-        Layout(rt, flexLargura: flex, flexAltura: 0);
+        Layout(rt, flexLargura: flexLargura, flexAltura: flexAltura);
         return rt;
     }
 
@@ -155,11 +194,11 @@ public static class UIFabrica
     {
         var lista = CriarRect("Lista", pai);
         var fundo = lista.gameObject.AddComponent<Image>();
-        fundo.color = new Color(0, 0, 0, 0.15f);
+        fundo.color = new Color(0, 0, 0, 0f);
         var scroll = lista.gameObject.AddComponent<ScrollRect>();
 
         var viewport = CriarRect("Viewport", lista);
-        Esticar(viewport, 4);
+        Esticar(viewport);
         viewport.gameObject.AddComponent<RectMask2D>();
         var vpImg = viewport.gameObject.AddComponent<Image>();
         vpImg.color = new Color(0, 0, 0, 0); // necessário para arrastar a lista pelo espaço vazio
@@ -171,7 +210,7 @@ public static class UIFabrica
         conteudo.sizeDelta = Vector2.zero;
         var v = conteudo.gameObject.AddComponent<VerticalLayoutGroup>();
         v.spacing = espaco;
-        v.padding = new RectOffset(6, 6, 6, 6);
+        v.padding = new RectOffset(2, 2, 2, 2);
         v.childControlWidth = true;
         v.childControlHeight = true;
         v.childForceExpandWidth = true;
@@ -195,21 +234,30 @@ public static class UIFabrica
 
     // ------------------------------------------------------------------ controles
 
+    /// <summary>Cor de texto legível sobre o fundo (escuro em botões claros, como no menu gerado).</summary>
+    public static Color CorTextoPara(Color fundo)
+    {
+        if (fundo == CorPerigo) return CorPerigoTexto;
+        float luminancia = 0.2126f * fundo.r + 0.7152f * fundo.g + 0.0722f * fundo.b;
+        return luminancia > 0.45f ? CorTextoEscuro : CorTexto;
+    }
+
     public static Button CriarBotao(Transform pai, string texto, Action aoClicar, Color? cor = null,
                                     float largura = -1, float altura = 56, float tamanhoFonte = 24)
     {
-        var img = CriarImagem(pai, cor ?? CorBotao, "Botao_" + texto);
+        // Imagem branca: a cor real vem do ColorBlock (permite clarear no hover)
+        var img = CriarImagem(pai, Color.white, "Botao_" + texto);
+        Arredondar(img, 0.35f);
         var botao = img.gameObject.AddComponent<Button>();
         botao.targetGraphic = img;
 
-        var cores = botao.colors;
-        cores.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
-        cores.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-        cores.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.5f);
-        botao.colors = cores;
+        var nav = botao.navigation;
+        nav.mode = Navigation.Mode.None; // setas/Tab não roubam o foco
+        botao.navigation = nav;
 
-        var t = CriarTexto(img.transform, texto, tamanhoFonte, CorTexto, TextAlignmentOptions.Center);
+        var t = CriarTexto(img.transform, texto, tamanhoFonte, CorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
         Esticar(t.rectTransform, 6);
+        DefinirCor(botao, cor ?? CorBotao);
 
         if (largura < 0) largura = t.GetPreferredValues(texto).x + 36;
         Layout(img, largura, altura);
@@ -224,9 +272,20 @@ public static class UIFabrica
         if (t != null) t.text = texto;
     }
 
-    public static void DefinirCor(Button botao, Color cor)
+    public static void DefinirCor(Button botao, Color fundo)
     {
-        if (botao.targetGraphic != null) botao.targetGraphic.color = cor;
+        var cores = ColorBlock.defaultColorBlock;
+        cores.normalColor = fundo;
+        cores.highlightedColor = Color.Lerp(fundo, Color.white, 0.15f);
+        cores.pressedColor = Color.Lerp(fundo, Color.black, 0.15f);
+        cores.selectedColor = fundo;
+        cores.disabledColor = new Color(fundo.r, fundo.g, fundo.b, 0.4f);
+        cores.colorMultiplier = 1f;
+        cores.fadeDuration = 0.08f;
+        botao.colors = cores;
+
+        var t = botao.GetComponentInChildren<TMP_Text>();
+        if (t != null) t.color = CorTextoPara(fundo);
     }
 
     public static TMP_InputField CriarInput(Transform pai, string placeholder, string valor = "",
@@ -236,13 +295,14 @@ public static class UIFabrica
         raiz.gameObject.SetActive(false); // configura tudo antes do OnEnable do TMP_InputField
 
         var fundo = raiz.gameObject.AddComponent<Image>();
-        fundo.color = new Color(0.06f, 0.07f, 0.10f, 1f);
+        fundo.color = CorCampo;
+        Arredondar(fundo, 0.5f);
         Layout(raiz, altura: altura, flexLargura: 1);
 
         var area = CriarRect("Area", raiz);
-        Esticar(area, 0);
-        area.offsetMin = new Vector2(14, 6);
-        area.offsetMax = new Vector2(-14, -6);
+        Esticar(area);
+        area.offsetMin = new Vector2(16, 6);
+        area.offsetMax = new Vector2(-16, -6);
         area.gameObject.AddComponent<RectMask2D>();
 
         var dica = CriarTexto(area, placeholder, 24, new Color(1, 1, 1, 0.35f), TextAlignmentOptions.MidlineLeft, FontStyles.Italic);
@@ -261,6 +321,8 @@ public static class UIFabrica
         campo.pointSize = 24;
         campo.characterLimit = limite;
         campo.lineType = TMP_InputField.LineType.SingleLine;
+        campo.caretColor = CorDestaque;
+        campo.selectionColor = new Color(CorDestaque.r, CorDestaque.g, CorDestaque.b, 0.35f);
 
         raiz.gameObject.SetActive(true);
         campo.text = valor;
@@ -281,13 +343,14 @@ public static class UIFabrica
         sombra.gameObject.AddComponent<MarcadorModal>();
 
         var painel = CriarImagem(sombra.transform, CorPainel, "Painel");
+        Arredondar(painel, 0.2f);
         var rt = painel.rectTransform;
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(largura, 0);
 
         var v = painel.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.padding = new RectOffset(32, 32, 28, 28);
-        v.spacing = 18;
+        v.padding = new RectOffset(40, 40, 32, 34);
+        v.spacing = 16;
         v.childControlWidth = true;
         v.childControlHeight = true;
         v.childForceExpandWidth = true;
@@ -295,8 +358,9 @@ public static class UIFabrica
         var fitter = painel.gameObject.AddComponent<ContentSizeFitter>();
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        var t = CriarTexto(painel.transform, titulo, 34, CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        Layout(t, altura: 48);
+        var t = CriarTexto(painel.transform, titulo, 36, CorTexto, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        Layout(t, altura: 52);
+        CriarDivisor(painel.transform);
 
         corpo = (RectTransform)painel.transform;
         return sombra.gameObject;
@@ -305,7 +369,7 @@ public static class UIFabrica
     /// <summary>Linha de botões alinhada à direita, para o rodapé dos diálogos.</summary>
     public static RectTransform CriarRodape(Transform corpo)
     {
-        var linha = CriarLinha(corpo, 12, 60);
+        var linha = CriarLinha(corpo, 14, 62);
         linha.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
         return linha;
     }
@@ -317,7 +381,7 @@ public static class UIFabrica
         t.textWrappingMode = TextWrappingModes.Normal;
         t.overflowMode = TextOverflowModes.Overflow;
         var rodape = CriarRodape(corpo);
-        CriarBotao(rodape, "OK", () => Object.Destroy(modal), CorAzul, 140);
+        CriarBotao(rodape, "OK", () => Object.Destroy(modal), CorDestaque, 140, 60);
     }
 
     public static void Confirmar(Transform canvas, string titulo, string mensagem,
@@ -330,8 +394,8 @@ public static class UIFabrica
         t.overflowMode = TextOverflowModes.Overflow;
 
         var rodape = CriarRodape(corpo);
-        CriarBotao(rodape, textoNao, () => { Object.Destroy(modal); aoNao?.Invoke(); });
-        CriarBotao(rodape, textoSim, () => { Object.Destroy(modal); aoSim?.Invoke(); }, corSim ?? CorDestaque);
+        CriarBotao(rodape, textoNao, () => { Object.Destroy(modal); aoNao?.Invoke(); }, null, -1, 60);
+        CriarBotao(rodape, textoSim, () => { Object.Destroy(modal); aoSim?.Invoke(); }, corSim ?? CorDestaque, -1, 60);
     }
 
     /// <summary>Pede um texto ao usuário (usado em Renomear).</summary>
@@ -342,8 +406,8 @@ public static class UIFabrica
         var campo = CriarInput(corpo, placeholder, valor, limite);
 
         var rodape = CriarRodape(corpo);
-        CriarBotao(rodape, "Cancelar", () => Object.Destroy(modal));
-        CriarBotao(rodape, textoOk, Confirmar, CorDestaque);
+        CriarBotao(rodape, "Cancelar", () => Object.Destroy(modal), null, -1, 60);
+        CriarBotao(rodape, textoOk, Confirmar, CorDestaque, -1, 60);
         campo.onSubmit.AddListener(_ => Confirmar());
 
         campo.Select();
@@ -368,21 +432,30 @@ public static class UIFabrica
         return sombra.gameObject;
     }
 
-    /// <summary>Mensagem curta que some sozinha.</summary>
-    public static void Aviso(Transform canvas, string mensagem, float segundos = 3f)
+    /// <summary>Mensagem curta que some sozinha. "posicao" em unidades do canvas, a partir do centro-baixo.</summary>
+    public static void Aviso(Transform canvas, string mensagem, float segundos = 3f, Vector2? posicao = null)
     {
-        var fundo = CriarImagem(canvas, new Color(0.05f, 0.06f, 0.08f, 0.92f), "Aviso");
+        var fundo = CriarImagem(canvas, new Color(0.06f, 0.11f, 0.09f, 0.95f), "Aviso");
+        Arredondar(fundo, 0.35f);
         fundo.raycastTarget = false;
         var rt = fundo.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(0, 110);
+        rt.anchoredPosition = posicao ?? new Vector2(0, 110);
 
-        var t = CriarTexto(fundo.transform, mensagem, 26, CorTexto, TextAlignmentOptions.Center);
+        var t = CriarTexto(fundo.transform, mensagem, 24, CorTexto, TextAlignmentOptions.Center);
         Esticar(t.rectTransform, 14);
-        float largura = Mathf.Min(t.GetPreferredValues(mensagem).x + 48, 1500);
-        rt.sizeDelta = new Vector2(largura, 62);
+        float largura = Mathf.Min(t.GetPreferredValues(mensagem).x + 48, 1300);
+        rt.sizeDelta = new Vector2(largura, 60);
 
         fundo.gameObject.AddComponent<AutoDestruir>().segundos = segundos;
+    }
+
+    // ------------------------------------------------------------------ utilidades
+
+    public static Color Hex(string hex)
+    {
+        ColorUtility.TryParseHtmlString(hex, out var c);
+        return c;
     }
 }

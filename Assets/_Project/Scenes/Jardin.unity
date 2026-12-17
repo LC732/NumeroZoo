@@ -129,20 +129,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 394311895}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &46277058
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 46277056}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &46277059
 Animator:
   serializedVersion: 7
@@ -165,6 +151,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &46277060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 46277056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1001 &58980345
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -240,10 +254,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1651720541}
+      addedObject: {fileID: 1651720542}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1651720542}
+      addedObject: {fileID: 1651720543}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1001 &74561769
 PrefabInstance:
@@ -317,10 +331,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1058413323}
+      addedObject: {fileID: 1058413324}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1058413324}
+      addedObject: {fileID: 1058413325}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1 &102515769
 GameObject:
@@ -459,20 +473,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 578336850}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &124975785
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 124975783}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &124975786
 Animator:
   serializedVersion: 7
@@ -495,6 +495,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &124975787
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 124975783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &165556611 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
@@ -505,20 +533,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 2132974726}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &165556613
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 165556611}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &165556614
 Animator:
   serializedVersion: 7
@@ -541,6 +555,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &165556615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 165556611}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &249912366
 GameObject:
   m_ObjectHideFlags: 0
@@ -662,10 +704,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 698919005}
+      addedObject: {fileID: 698919006}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 698919006}
+      addedObject: {fileID: 698919007}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1001 &394311895
 PrefabInstance:
@@ -739,10 +781,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 46277058}
+      addedObject: {fileID: 46277059}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 46277059}
+      addedObject: {fileID: 46277060}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1001 &397767241
 PrefabInstance:
@@ -816,10 +858,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1799210029}
+      addedObject: {fileID: 1799210030}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1799210030}
+      addedObject: {fileID: 1799210031}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1001 &462251699
 PrefabInstance:
@@ -978,10 +1020,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 124975785}
+      addedObject: {fileID: 124975786}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 124975786}
+      addedObject: {fileID: 124975787}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1 &605965029
 GameObject:
@@ -1130,20 +1172,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 332784502}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &698919005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 698919003}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &698919006
 Animator:
   serializedVersion: 7
@@ -1166,6 +1194,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &698919007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 698919003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1001 &726137348
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1238,10 +1294,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1410998125}
+      addedObject: {fileID: 1410998126}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1410998126}
+      addedObject: {fileID: 1410998127}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1 &1058413321 stripped
 GameObject:
@@ -1253,20 +1309,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 74561769}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1058413323
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1058413321}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &1058413324
 Animator:
   serializedVersion: 7
@@ -1289,6 +1331,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1058413325
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1058413321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &1066990330
 GameObject:
   m_ObjectHideFlags: 0
@@ -1504,10 +1574,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1352457581}
+      addedObject: {fileID: 1352457582}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1352457582}
+      addedObject: {fileID: 1352457583}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1 &1352457579 stripped
 GameObject:
@@ -1519,20 +1589,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 1230359378}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1352457581
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1352457579}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &1352457582
 Animator:
   serializedVersion: 7
@@ -1555,6 +1611,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1352457583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352457579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &1396665527
 GameObject:
   m_ObjectHideFlags: 0
@@ -1694,20 +1778,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 726137348}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1410998125
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1410998123}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &1410998126
 Animator:
   serializedVersion: 7
@@ -1730,6 +1800,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1410998127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1410998123}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &1467819928
 GameObject:
   m_ObjectHideFlags: 0
@@ -1912,8 +2010,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 00
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 6abc91ae276d7ac60b761b3d07d65f31, type: 2}
-  m_sharedMaterial: {fileID: -5920625441393170674, guid: 6abc91ae276d7ac60b761b3d07d65f31, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2000,20 +2098,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 1893545142}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1476242227
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1476242225}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &1476242228
 Animator:
   serializedVersion: 7
@@ -2036,6 +2120,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1476242229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1476242225}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &1651720539 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
@@ -2046,20 +2158,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 58980345}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1651720541
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1651720539}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &1651720542
 Animator:
   serializedVersion: 7
@@ -2082,6 +2180,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1651720543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651720539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &1789389965
 GameObject:
   m_ObjectHideFlags: 0
@@ -2196,20 +2322,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
   m_PrefabInstance: {fileID: 397767241}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1799210029
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1799210027}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8f4d3e7f2f517e1a6a7f4f1cd28356, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees
-  velocity: {x: 0, y: 0, z: 0}
-  particlePrefab: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
 --- !u!95 &1799210030
 Animator:
   serializedVersion: 7
@@ -2232,6 +2344,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1799210031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1799210027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0970c5ad70bcec567b12c9ea1729f151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Criatura
+  particlePrefab: {fileID: 0}
+  usarConfigDoGerenciador: 1
+  config:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
 --- !u!1 &1800231096
 GameObject:
   m_ObjectHideFlags: 0
@@ -2415,10 +2555,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1476242227}
+      addedObject: {fileID: 1476242228}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1476242228}
+      addedObject: {fileID: 1476242229}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1001 &1930008712
 PrefabInstance:
@@ -2487,6 +2627,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1937408658}
   - component: {fileID: 1937408659}
+  - component: {fileID: 1937408660}
   m_Layer: 0
   m_Name: ModelManager
   m_TagString: Untagged
@@ -2522,16 +2663,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BeeManager
   bees:
-  - {fileID: 1651720541}
-  - {fileID: 46277058}
-  - {fileID: 1476242227}
-  - {fileID: 1799210029}
-  - {fileID: 1410998125}
-  - {fileID: 124975785}
-  - {fileID: 1352457581}
-  - {fileID: 698919005}
-  - {fileID: 1058413323}
-  - {fileID: 165556613}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   textoQuantidade: {fileID: 1467819932}
   boxSize: {x: 8, y: 4, z: 8}
   speed: 2
@@ -2543,6 +2684,41 @@ MonoBehaviour:
   boundsWeight: 2
   neighborRadius: 3
   separationRadius: 1.2
+--- !u!114 &1937408660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1937408656}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7754f29d710cc3fac1a1377e48f7a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GerenciadorCriaturas
+  container: {fileID: 1066990331}
+  criaturas: []
+  textoQuantidade: {fileID: 1467819932}
+  aplicarQuantidadeInicial: 1
+  quantidadeInicial: 0
+  configPadrao:
+    tipo: 1
+    velocidadeGiro: {x: 1.3, y: 2.4}
+    amplitudeGiro: {x: 18, y: 38}
+    fatorGiroY: 0.7
+    velocidadeSobeDesce: {x: 1.8, y: 3.2}
+    amplitudeSobeDesce: {x: 0.05, y: 0.12}
+    raioVagar: 1.5
+    fatorVerticalVagar: 0.3
+    velocidadeVagar: 0.8
+    velocidadeVirar: 4
+    ajusteFrente: 0
+    velocidadeAnimacao: {x: 1, y: 1}
+    inicioAleatorioAnimacao: 1
+  particulaPadrao: {fileID: 8596377853189092957, guid: b67120a51cd0f8193b947cd67cd5b60a, type: 3}
+  aoMudarQuantidade:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1001 &2132974726
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2615,10 +2791,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 165556613}
+      addedObject: {fileID: 165556614}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 165556614}
+      addedObject: {fileID: 165556615}
   m_SourcePrefab: {fileID: 100100000, guid: ca2b25b0cdbda4ec0bcbdb867523c80f, type: 3}
 --- !u!1001 &4412274449073488014
 PrefabInstance:
