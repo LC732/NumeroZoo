@@ -22,6 +22,18 @@ public class MontadorCenaPersonalizada : MonoBehaviour
     public ParticleSystem Particula { get; private set; }
     public bool Pronto { get; private set; }
 
+    /// <summary>Ambiente gerado por código (Penhasco/Tronco), ou null no cenário original.</summary>
+    public AmbienteProcedural Ambiente { get; private set; }
+
+    /// <summary>Os bichos encostam numa superfície (Penhasco/Tronco)? No Campo e nos originais, não.</summary>
+    public bool EncaixaNaSuperficie => Ambiente != null && Ambiente.EncaixaNaSuperficie;
+
+    private static readonly TipoSuporte[] SuportesOriginais =
+        { TipoSuporte.Nenhum, TipoSuporte.Pedra, TipoSuporte.Toco, TipoSuporte.PosteNinho };
+
+    public TipoSuporte[] SuportesDisponiveis => Ambiente != null ? Ambiente.SuportesDisponiveis : SuportesOriginais;
+    public TipoSuporte SuportePadrao => Ambiente != null ? Ambiente.SuportePadrao : TipoSuporte.Nenhum;
+
     /// <summary>Configuração de movimento usada nos modelos importados.</summary>
     public ConfigMovimento ConfigModelos { get; } = new ConfigMovimento();
 
@@ -67,6 +79,14 @@ public class MontadorCenaPersonalizada : MonoBehaviour
         foreach (var c in Gerenciador.Criaturas)
             if (c != null) PosicoesOriginais.Add(c.transform.position);
         Gerenciador.DefinirCriaturas(null); // esconde os animais originais
+
+        // Ambiente procedural por cima da cena-base
+        if (!string.IsNullOrEmpty(Dados.ambiente))
+        {
+            var cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+            Ambiente = AmbienteProcedural.Criar(Dados.ambiente, transform, cam);
+            if (Ambiente != null) PosicoesOriginais.Clear(); // os lugares vêm do ambiente
+        }
 
         Canvas canvasAviso = null;
         GameObject aviso = null;
@@ -125,6 +145,8 @@ public class MontadorCenaPersonalizada : MonoBehaviour
         if (modelo == null || this == null) return null;
 
         var mi = ModeloInstanciado.Criar(modelo, dados, Raiz, ConfigModelos, Particula);
+        mi.DefinirSelecionavel(Modo == SessaoCena.Modo.Editar);
+        mi.ConfigurarAcessorio(Ambiente);
         if (Gerenciador.ModoEdicao && mi.Criatura != null) mi.Criatura.Pausada = true;
         Objetos.Add(mi);
         return mi;
@@ -163,6 +185,17 @@ public class MontadorCenaPersonalizada : MonoBehaviour
             o.CopiarTransformParaDados();
             Dados.objetos.Add(o.Dados);
         }
+    }
+
+    /// <summary>
+    /// Nos ambientes procedurais, encosta o modelo na superfície (paredão/tronco) mantendo a posição
+    /// na tela. No cenário original, não muda nada.
+    /// </summary>
+    public Vector3 AjustarPosicao(ModeloInstanciado mi, Vector3 pivoMundo)
+    {
+        if (!EncaixaNaSuperficie || mi == null) return pivoMundo;
+        return Ambiente.Encaixar(pivoMundo, mi.LarguraMundo, mi.AlturaMundo, mi.ProfundidadeMundo, mi.Dados.afastamento,
+                                 dentro: mi.Dados.suporte == TipoSuporte.Buraco);
     }
 
     /// <summary>Arquivos de modelo usados agora (para não serem apagados antes de salvar).</summary>

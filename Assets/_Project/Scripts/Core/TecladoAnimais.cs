@@ -10,11 +10,18 @@ public class TecladoAnimais : MonoBehaviour
         // Não mexe nos animais enquanto o menu de configurações estiver aberto
         if (MenuConfiguracoes.Aberto) return;
 
+        // Nem enquanto houver um diálogo aberto (criar/renomear cena, escolher arquivo...):
+        // senão digitar "x" ou "c" num nome trocaria de cena.
+        if (UIFabrica.ModaisAbertos > 0) return;
+
+        // No editor de cena, Z/X/C trocariam de cena e perderiam o que não foi salvo.
+        bool editando = SessaoCena.EmCenaPersonalizada && SessaoCena.ModoAtual == SessaoCena.Modo.Editar;
+
         int a = Teclas.AmbienteApertado();
-        if (a >= 0 && (ConsentimentoCamera.Respondido || Application.isEditor)
+        if (!editando && a >= 0 && (ConsentimentoCamera.Respondido || Application.isEditor)
             && SceneManager.GetActiveScene().name != ambientes[a])
         {
-            SceneManager.LoadScene(ambientes[a]);
+            SessaoCena.AbrirFixa(ambientes[a]); // limpa qualquer cena personalizada pendente
             return;
         }
 

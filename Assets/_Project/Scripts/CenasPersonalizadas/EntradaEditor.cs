@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 /// </summary>
 public static class EntradaEditor
 {
-    public enum Tecla { Delete, D, S, Q, E }
+    public enum Tecla { Delete, D, S, Q, E, A }
 
 #if ENABLE_INPUT_SYSTEM
     public static Vector2 PosicaoMouse => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
@@ -42,6 +42,7 @@ public static class EntradaEditor
             case Tecla.S: return k.sKey.wasPressedThisFrame;
             case Tecla.Q: return k.qKey.wasPressedThisFrame;
             case Tecla.E: return k.eKey.wasPressedThisFrame;
+            case Tecla.A: return k.aKey.wasPressedThisFrame;
         }
         return false;
     }
@@ -64,6 +65,7 @@ public static class EntradaEditor
             case Tecla.S: return Input.GetKeyDown(KeyCode.S);
             case Tecla.Q: return Input.GetKeyDown(KeyCode.Q);
             case Tecla.E: return Input.GetKeyDown(KeyCode.E);
+            case Tecla.A: return Input.GetKeyDown(KeyCode.A);
         }
         return false;
     }

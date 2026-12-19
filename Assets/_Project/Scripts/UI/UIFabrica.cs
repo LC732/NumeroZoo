@@ -288,6 +288,55 @@ public static class UIFabrica
         if (t != null) t.color = CorTextoPara(fundo);
     }
 
+    /// <summary>Barra deslizante (mesmo visual do volume nas configurações).</summary>
+    public static Slider CriarSlider(Transform pai, float min, float max, float valor, Action<float> aoMudar,
+                                     bool inteiros = true, float altura = 36)
+    {
+        var raiz = CriarRect("Barra", pai);
+        Layout(raiz, 0, altura, 1);
+
+        var fundo = CriarImagem(raiz, CorCampo, "Fundo");
+        Arredondar(fundo, 0.5f);
+        var rtFundo = fundo.rectTransform;
+        rtFundo.anchorMin = new Vector2(0, 0.5f);
+        rtFundo.anchorMax = new Vector2(1, 0.5f);
+        rtFundo.sizeDelta = new Vector2(0, 10);
+
+        var areaPreench = CriarRect("AreaPreenchimento", raiz);
+        areaPreench.anchorMin = new Vector2(0, 0.5f);
+        areaPreench.anchorMax = new Vector2(1, 0.5f);
+        areaPreench.sizeDelta = new Vector2(-20, 10);
+        var preench = CriarImagem(areaPreench, CorDestaque, "Preenchimento");
+        Arredondar(preench, 0.5f);
+        preench.raycastTarget = false;
+        preench.rectTransform.sizeDelta = new Vector2(10, 0);
+
+        var areaAlca = CriarRect("AreaAlca", raiz);
+        Esticar(areaAlca);
+        areaAlca.offsetMin = new Vector2(10, 0);
+        areaAlca.offsetMax = new Vector2(-10, 0);
+        var alca = CriarImagem(areaAlca, CorTexto, "Alca");
+        Arredondar(alca, 0.15f);
+        alca.rectTransform.sizeDelta = new Vector2(22, 0);
+
+        var slider = raiz.gameObject.AddComponent<Slider>();
+        slider.fillRect = preench.rectTransform;
+        slider.handleRect = alca.rectTransform;
+        slider.targetGraphic = alca;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = min;
+        slider.maxValue = max;
+        slider.wholeNumbers = inteiros;
+        slider.SetValueWithoutNotify(valor);
+
+        var nav = slider.navigation;
+        nav.mode = Navigation.Mode.None;
+        slider.navigation = nav;
+
+        if (aoMudar != null) slider.onValueChanged.AddListener(v => aoMudar(v));
+        return slider;
+    }
+
     public static TMP_InputField CriarInput(Transform pai, string placeholder, string valor = "",
                                             int limite = 0, float altura = 56)
     {

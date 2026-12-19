@@ -19,7 +19,14 @@ public class ModeloInstanciado : MonoBehaviour
     public BoxCollider Colisor { get; private set; }
     public Animation Animacao { get; private set; }
 
+    public AcessorioModelo Acessorio { get; private set; }
+
     public bool EhAnimal => Dados.papel == PapelObjeto.Animal;
+
+    // Tamanho atual no mundo (pela caixa do modelo normalizado × escala)
+    public float AlturaMundo => Modelo.Limites.size.y * Dados.escala;
+    public float LarguraMundo => Modelo.Limites.size.x * Dados.escala;
+    public float ProfundidadeMundo => Modelo.Limites.size.z * Dados.escala;
     public bool TemAnimacao => Modelo.TemAnimacao && Animacao != null;
 
     public static ModeloInstanciado Criar(ModeloGlb modelo, DadosObjeto dados, Transform pai,
@@ -50,33 +57,65 @@ public class ModeloInstanciado : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ transformação
+    //
+    // A rotação é guardada como ângulos (x = inclinar frente/trás, y = virar, z = inclinar de lado)
+    // e nunca é relida do Quaternion: assim as barras do editor não "pulam" (ex.: 100° virar -80°).
+
+    /// <summary>Rotação atual em graus, de -180 a 180 em cada eixo.</summary>
+    public Vector3 Rotacao => Dados.rotacao;
 
     public void AplicarTransformDosDados()
     {
-        DefinirPose(Dados.posicao, Quaternion.Euler(Dados.rotacao), Dados.escala);
+        DefinirPose(Dados.posicao, Dados.rotacao, Dados.escala);
     }
 
-    /// <summary>Move o objeto e atualiza o ponto de referência do movimento da criatura.</summary>
-    public void DefinirPose(Vector3 posicao, Quaternion rotacao, float escala)
+    public void Mover(Vector3 posicaoLocal) => DefinirPose(posicaoLocal, Dados.rotacao, Dados.escala);
+    public void Redimensionar(float escala) => DefinirPose(Dados.posicao, Dados.rotacao, escala);
+    public void Rotacionar(Vector3 graus) => DefinirPose(Dados.posicao, graus, Dados.escala);
+
+    /// <summary>Aplica posição/rotação/tamanho e atualiza o ponto de referência do movimento da criatura.</summary>
+    public void DefinirPose(Vector3 posicao, Vector3 rotacao, float escala)
     {
         escala = Mathf.Clamp(escala, EscalaMinima, EscalaMaxima);
+        rotacao = new Vector3(Mathf.DeltaAngle(0f, rotacao.x), Mathf.DeltaAngle(0f, rotacao.y), Mathf.DeltaAngle(0f, rotacao.z));
+        var q = Quaternion.Euler(rotacao);
+
         transform.localPosition = posicao;
-        transform.localRotation = rotacao;
+        transform.localRotation = q;
         transform.localScale = Vector3.one * escala;
 
         Dados.posicao = posicao;
-        Dados.rotacao = rotacao.eulerAngles;
+        Dados.rotacao = rotacao;
         Dados.escala = escala;
 
-        if (Criatura != null) Criatura.DefinirPoseBase(posicao, rotacao);
+        if (Criatura != null) Criatura.DefinirPoseBase(posicao, q);
+        if (Acessorio != null) Acessorio.Atualizar();
+    }
+
+    /// <summary>Liga o suporte/buraco que acompanha este modelo.</summary>
+    public void ConfigurarAcessorio(AmbienteProcedural ambiente)
+    {
+        if (Acessorio == null) Acessorio = gameObject.AddComponent<AcessorioModelo>();
+        Acessorio.Configurar(this, ambiente);
+    }
+
+    public void DefinirSuporte(TipoSuporte suporte)
+    {
+        Dados.suporte = suporte;
+        if (Acessorio != null) Acessorio.Atualizar();
     }
 
     public void CopiarTransformParaDados()
     {
-        // Animais pausados (modo edição) estão na pose base, que é o que deve ser salvo.
+        // Os dados já são atualizados a cada mudança; a rotação nunca é relida do Quaternion.
         Dados.posicao = transform.localPosition;
-        Dados.rotacao = transform.localRotation.eulerAngles;
         Dados.escala = transform.localScale.x;
+    }
+
+    /// <summary>O colisor só serve para clicar no editor; no jogo fica desligado.</summary>
+    public void DefinirSelecionavel(bool selecionavel)
+    {
+        if (Colisor != null) Colisor.enabled = selecionavel;
     }
 
     // ------------------------------------------------------------------ animação

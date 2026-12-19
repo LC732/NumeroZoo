@@ -33,6 +33,8 @@ public class GerenciadorCriaturas : MonoBehaviour
     [SerializeField] private TextMeshProUGUI textoQuantidade;
 
     [Header("Início")]
+    [Tooltip("Escuta o ContagemAnimais (gesto da câmera + teclado 0–9). É o normal no jogo.")]
+    [SerializeField] private bool ouvirContagemAnimais = true;
     [SerializeField] private bool aplicarQuantidadeInicial = true;
     [SerializeField, Range(0, 10)] private int quantidadeInicial = 0;
 
@@ -67,6 +69,10 @@ public class GerenciadorCriaturas : MonoBehaviour
 
     private bool modoEdicao;
     private bool avisouTexto;
+    private bool precisaAplicar = true;
+
+    private static readonly string[] Numeros = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" };
+    private static string TextoNumero(int n) => n >= 0 && n < Numeros.Length ? Numeros[n] : n.ToString();
 
     // ------------------------------------------------------------------ ciclo de vida
 
@@ -81,9 +87,23 @@ public class GerenciadorCriaturas : MonoBehaviour
             if (c != null) c.AplicarPadroes(configPadrao, particulaPadrao);
     }
 
+    private void OnEnable()
+    {
+        // Mesmo método assinado duas vezes não duplica: o -= antes garante uma assinatura só.
+        ContagemAnimais.AoMudar -= SetQuantidade;
+        if (ouvirContagemAnimais) ContagemAnimais.AoMudar += SetQuantidade;
+    }
+
+    private void OnDisable()
+    {
+        ContagemAnimais.AoMudar -= SetQuantidade;
+    }
+
     private void Start()
     {
-        if (aplicarQuantidadeInicial)
+        if (ouvirContagemAnimais)
+            SetQuantidade(ContagemAnimais.Valor); // continua com a quantidade que já estava (ex.: vindo do menu)
+        else if (aplicarQuantidadeInicial)
             SetQuantidade(quantidadeInicial);
     }
 
@@ -97,12 +117,20 @@ public class GerenciadorCriaturas : MonoBehaviour
     /// <summary>Mesma assinatura do ParrotManager.SetQuantidade.</summary>
     public void SetQuantidade(int quantidade)
     {
-        QuantidadePedida = Mathf.Max(0, quantidade);
-        Quantidade = Mathf.Clamp(quantidade, 0, criaturas.Count);
+        int pedida = Mathf.Max(0, quantidade);
+        int mostrada = Mathf.Clamp(quantidade, 0, criaturas.Count);
+
+        // Quem lê a câmera costuma chamar isto TODO frame com o mesmo valor:
+        // sem esta checagem, cada chamada criaria uma string nova (lixo para o GC).
+        if (!precisaAplicar && pedida == QuantidadePedida && mostrada == Quantidade) return;
+        precisaAplicar = false;
+
+        QuantidadePedida = pedida;
+        Quantidade = mostrada;
         AplicarVisibilidade();
 
         if (textoQuantidade != null)
-            textoQuantidade.text = Quantidade.ToString();
+            textoQuantidade.text = TextoNumero(Quantidade);
         else if (!avisouTexto)
         {
             avisouTexto = true;
@@ -128,6 +156,7 @@ public class GerenciadorCriaturas : MonoBehaviour
                 antiga.gameObject.SetActive(false);
 
         criaturas = novaLista;
+        precisaAplicar = true;
         SetQuantidade(QuantidadePedida); // reaplica o último pedido sobre a nova lista
     }
 

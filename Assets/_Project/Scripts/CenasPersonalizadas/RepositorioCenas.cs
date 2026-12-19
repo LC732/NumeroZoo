@@ -50,7 +50,7 @@ public static class RepositorioCenas
 
     // ------------------------------------------------------------------ escrita
 
-    public static DadosCena Criar(string nome, string cenaBase)
+    public static DadosCena Criar(string nome, string cenaBase, string ambiente = "")
     {
         long agora = DateTime.Now.Ticks;
         var cena = new DadosCena
@@ -58,6 +58,7 @@ public static class RepositorioCenas
             id = DadosObjeto.NovoId(),
             nome = NomeUnico(LimparNome(nome)),
             cenaBase = cenaBase,
+            ambiente = ambiente ?? "",
             criadaEm = agora,
             modificadaEm = agora
         };

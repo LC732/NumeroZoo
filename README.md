@@ -22,6 +22,8 @@
 
   * **Cerrado (`Cerrado.unity`):** Brazilian savanna environment with animated parrots.
 
+* **Custom Scene Editor:** Create, edit, and delete custom scenes from the main menu. Import animated `.glb` models at runtime, position and scale them in 2D over the live camera preview, and choose a base biome or one of three procedurally generated environments (**Penhasco**, a stone cliff with burrows; **Tronco**, a giant tree trunk with holes; **Campo**, an open field with rocks, stumps, and nests). Scenes and imported models are saved locally in the user's data folder.
+
 * **Privacy-First Local Processing:** Includes an explicit camera consent dialog at startup; all video frames are processed strictly on `127.0.0.1` and are never stored or transmitted externally.
 
 * **Keyboard Fallback Mode:** Full support for keys `0`–`9` when running or reviewing the software without a webcam.
@@ -38,6 +40,7 @@ NumeroZoo decouples computer vision inference from 3D rendering using two local 
 
 ```
 NumeroZoo/
+├── .github/workflows/           # CI that packages the vision server for Windows, Linux, and macOS
 ├── Assets/
 │   ├── _Project/
 │   │   ├── Art/                 # 3D models, materials, custom shaders, particles, terrains
@@ -45,7 +48,7 @@ NumeroZoo/
 │   │   ├── Editor/              # Menu generator and post-build platform cleanup tools
 │   │   ├── Resources/           # Runtime settings UI prefab (MenuConfiguracoes)
 │   │   ├── Scenes/              # MenuPrincipal, Aquario, Jardin, and Cerrado scenes
-│   │   ├── Scripts/             # C# scripts organized into Core, Creatures, Audio, UI, Vision
+│   │   ├── Scripts/             # C# scripts organized into Core, Creatures, Audio, UI, Vision, CenasPersonalizadas
 │   │   └── Settings/            # URP assets and Input System actions
 │   ├── StreamingAssets/         # Target directory for optional PyInstaller standalone builds
 │   ├── TextMesh Pro/            # LiberationSans (SIL OFL) font and TMP shaders
@@ -77,7 +80,7 @@ NumeroZoo/
 Clone the repository:
 
 ```
-git clone https://github.com/SEU_USUARIO/NumeroZoo.git
+git clone https://github.com/LC732/NumeroZoo.git
 cd NumeroZoo
 
 ```
@@ -127,7 +130,9 @@ pyinstaller --noconfirm --onedir --name servidor_maos \
 
 ```
 
-Copy the contents of `dist/servidor_maos/` into the corresponding platform folder:
+Alternatively, run the GitHub Actions workflow in `.github/workflows/` to build the executables for all three platforms and download them as artifacts.
+
+Copy the contents of `dist/servidor_maos/` (or of the downloaded artifact) into the corresponding platform folder:
 
 * **Linux:** `Assets/StreamingAssets/ServidorMaos/Linux/`
 

@@ -23,6 +23,10 @@ public class DadosObjeto
 
     public PapelObjeto papel = PapelObjeto.Animal;
     public TipoMovimento movimento = TipoMovimento.Flutuar;
+    [Tooltip("Onde o bicho fica apoiado (pedra, toco, ninho, buraco, galho...).")]
+    public TipoSuporte suporte = TipoSuporte.Nenhum;
+    [Tooltip("Nos ambientes procedurais: quanto o bicho fica para fora da superfície (botão Frente/Trás).")]
+    public float afastamento;
     [Tooltip("Nome do clipe de animação escolhido. Vazio = primeiro clipe.")]
     public string animacao = "";
     public float ajusteFrente;
@@ -48,8 +52,10 @@ public class DadosCena
     public int versao = 1;
     public string id;
     public string nome;
-    [Tooltip("Nome da cena Unity usada como ambiente (Aquario, Jardin ou Cerrado).")]
+    [Tooltip("Nome da cena Unity usada como base (Aquario, Jardin ou Cerrado).")]
     public string cenaBase;
+    [Tooltip("Ambiente gerado por código por cima da cena-base (Penhasco, Tronco, Campo). Vazio = o cenário original.")]
+    public string ambiente = "";
     public long criadaEm;
     public long modificadaEm;
     public List<DadosObjeto> objetos = new List<DadosObjeto>();
@@ -92,10 +98,27 @@ public static class CenasFixas
         new Info("Cerrado", "Cerrado", "Cerrado com araras"),
     };
 
+    /// <summary>
+    /// Ambientes gerados por código. Eles usam a cena "hospedeira" por baixo
+    /// (câmera, silhueta, sons, menus), com o cenário dela escondido.
+    /// </summary>
+    public const string CenaHospedeira = "Cerrado";
+
+    public static readonly Info[] Procedurais =
+    {
+        new Info("Penhasco", AmbienteProcedural.Penhasco, "Paredão de pedra com tocas"),
+        new Info("Tronco", AmbienteProcedural.Tronco, "Tronco gigante com buracos e galhos"),
+        new Info("Campo", AmbienteProcedural.Campo, "Campo aberto com pedras, tocos e ninhos"),
+    };
+
     public static string Titulo(string cenaUnity)
     {
         foreach (var i in Todas)
             if (i.cena == cenaUnity) return i.titulo;
         return cenaUnity;
     }
+
+    /// <summary>Nome do ambiente de uma cena personalizada (procedural ou original).</summary>
+    public static string TituloAmbiente(DadosCena cena) =>
+        string.IsNullOrEmpty(cena.ambiente) ? Titulo(cena.cenaBase) : cena.ambiente;
 }

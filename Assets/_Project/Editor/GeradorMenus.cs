@@ -13,8 +13,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Menu "Ambientes > Gerar Menu Principal e Configurações".
 /// Cria:
-///   • Assets/Resources/MenuConfiguracoes.prefab  (botão ☰ + painel flutuante)
-///   • Assets/Scenes/MenuPrincipal.unity          (balão da câmera + lista de cenas com CRUD)
+///   • Assets/_Project/Resources/MenuConfiguracoes.prefab  (botão ☰ + painel flutuante)
+///   • Assets/_Project/Scenes/MenuPrincipal.unity          (balão da câmera + lista de cenas com CRUD)
 /// e coloca o MenuPrincipal como a primeira cena do Build.
 /// Pode rodar de novo quando quiser: ele sobrescreve os dois.
 /// </summary>
@@ -116,14 +116,29 @@ public static class GeradorMenus
 
         var cena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        // 1) Prefab de configurações (montado aqui e salvo como asset)
-        var menuCfg = MontarMenuConfiguracoes();
-        PrefabUtility.SaveAsPrefabAsset(menuCfg, CaminhoPrefab);
-        Object.DestroyImmediate(menuCfg);
+        try
+        {
+            // 1) Prefab de configurações (montado aqui e salvo como asset)
+            var menuCfg = MontarMenuConfiguracoes();
+            PrefabUtility.SaveAsPrefabAsset(menuCfg, CaminhoPrefab);
+            Object.DestroyImmediate(menuCfg);
 
-        // 2) Cena do menu principal
-        MontarCenaMenu(cenasJogo);
-        EditorSceneManager.SaveScene(cena, CaminhoCena);
+            // 2) Cena do menu principal
+            MontarCenaMenu(cenasJogo);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogException(e);
+            EditorUtility.DisplayDialog("Gerar menus",
+                "Erro ao montar o menu (detalhes no Console):\n\n" + e.Message +
+                "\n\nA cena vai ser salva mesmo assim, com o que deu para montar.", "OK");
+        }
+
+        if (!EditorSceneManager.SaveScene(cena, CaminhoCena))
+        {
+            EditorUtility.DisplayDialog("Gerar menus", "Não foi possível salvar " + CaminhoCena + ".", "OK");
+            return;
+        }
 
         // 3) Build: menu primeiro, depois as 3 cenas (as demais continuam lá, como estavam)
         var lista = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
@@ -134,7 +149,8 @@ public static class GeradorMenus
         EditorBuildSettings.scenes = lista.ToArray();
 
         AssetDatabase.SaveAssets();
-        Debug.Log("✔ Menu principal e prefab de configurações gerados.");
+        Debug.Log("✔ Menu principal e prefab de configurações gerados em " + CaminhoCena);
+        EditorUtility.DisplayDialog("Gerar menus", "Menu gerado em:\n" + CaminhoCena, "OK");
     }
 
     // =====================================================================
@@ -297,9 +313,17 @@ public static class GeradorMenus
         // Fica dentro de "Conteudo": o balão da câmera continua por cima e bloqueia até responder.
         var areaLista = Novo("ListaCenas", conteudo);
         Ancorar(areaLista, V(0.5f, 0.5f), V(0.5f, 0.5f), V(0.5f, 0.5f), new Vector2(0, -70), new Vector2(1320, 560));
-        var menuCenas = canvas.gameObject.AddComponent<MenuCenas>();
-        menuCenas.Configurar(areaLista, SpriteUI, "");
-        UnityEventTools.AddPersistentListener(menuCenas.aoCarregarCena, new UnityAction<string>(menu.CarregarCena));
+        try
+        {
+            var menuCenas = canvas.gameObject.AddComponent<MenuCenas>();
+            menuCenas.Configurar(areaLista, SpriteUI, "");
+            UnityEventTools.AddPersistentListener(menuCenas.aoCarregarCena, new UnityAction<string>(menu.CarregarCena));
+        }
+        catch (System.Exception e)
+        {
+            // Mesmo se a lista falhar, o resto do menu (e o balão da câmera) continua sendo criado.
+            Debug.LogException(e);
+        }
 
         // Botão sair
         var sair = Botao(conteudo, "BotaoSair", "Sair", CorCartao, CorTexto, 28);

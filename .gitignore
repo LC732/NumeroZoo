@@ -41,3 +41,5 @@ venv/
 dist/
 build/
 *.spec
+Assets/StreamingAssets/ServidorMaos/*/
+Assets/StreamingAssets/ServidorMaos/*/.meta

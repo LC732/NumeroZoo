@@ -39,6 +39,24 @@ public class MenuCenas : MonoBehaviour
         UIFabrica.Hex("#8CC63F"), // Cerrado
     };
 
+    private static readonly Color[] CoresProcedurais =
+    {
+        UIFabrica.Hex("#E0703C"), // Penhasco
+        UIFabrica.Hex("#B8733A"), // Tronco
+        UIFabrica.Hex("#6CC24A"), // Campo
+    };
+
+    private static Color? CorDoAmbiente(DadosCena cena)
+    {
+        if (!string.IsNullOrEmpty(cena.ambiente))
+        {
+            int p = Array.FindIndex(CenasFixas.Procedurais, f => f.cena == cena.ambiente);
+            return p >= 0 ? CoresProcedurais[p % CoresProcedurais.Length] : (Color?)null;
+        }
+        int i = Array.FindIndex(CenasFixas.Todas, f => f.cena == cena.cenaBase);
+        return i >= 0 ? CoresCenasFixas[i % CoresCenasFixas.Length] : (Color?)null;
+    }
+
     private Canvas canvasProprio;
     private Transform raizModais;
     private GameObject painel;
@@ -232,12 +250,11 @@ public class MenuCenas : MonoBehaviour
         bool baseOk = SessaoCena.CenaBaseDisponivel(cena.cenaBase);
         int animais = cena.ContarAnimais();
 
-        string detalhe = $"{CenasFixas.Titulo(cena.cenaBase)}  ·  {animais} animal(is)  ·  editada em {cena.DataModificacao:dd/MM/yyyy HH:mm}";
+        string detalhe = $"{CenasFixas.TituloAmbiente(cena)}  ·  {animais} animal(is)  ·  editada em {cena.DataModificacao:dd/MM/yyyy HH:mm}";
         if (!baseOk) detalhe += "  ·  <color=#F3A48E>ambiente não encontrado</color>";
 
         string inicial = string.IsNullOrEmpty(cena.nome) ? "?" : cena.nome.Substring(0, 1).ToUpperInvariant();
-        int indiceBase = Array.FindIndex(CenasFixas.Todas, f => f.cena == cena.cenaBase);
-        Color? cor = indiceBase >= 0 ? CoresCenasFixas[indiceBase % CoresCenasFixas.Length] : (Color?)null;
+        Color? cor = CorDoAmbiente(cena);
 
         var linha = NovaLinha(cena.nome, detalhe, cor, inicial);
 
@@ -297,21 +314,30 @@ public class MenuCenas : MonoBehaviour
         UIFabrica.CriarSecao(corpo, "Nome");
         var campo = UIFabrica.CriarInput(corpo, "Nome da cena", RepositorioCenas.SugerirNome(), RepositorioCenas.TamanhoMaximoNome);
 
-        UIFabrica.CriarSecao(corpo, "Ambiente (cenário, câmera e sons vêm dele)");
+        UIFabrica.CriarSecao(corpo, "Ambiente");
 
-        string escolhida = CenasFixas.Todas[0].cena;
-        var botoes = new List<(Button botao, string cena, Color cor)>();
-        var linhaBase = UIFabrica.CriarLinha(corpo, 12, 62);
+        // (cena Unity, ambiente procedural) de cada opção
+        var opcoes = new List<(string titulo, string cena, string ambiente, Color cor)>();
         for (int i = 0; i < CenasFixas.Todas.Length; i++)
+            opcoes.Add((CenasFixas.Todas[i].titulo, CenasFixas.Todas[i].cena, "", CoresCenasFixas[i % CoresCenasFixas.Length]));
+        for (int i = 0; i < CenasFixas.Procedurais.Length; i++)
+            opcoes.Add((CenasFixas.Procedurais[i].titulo, CenasFixas.CenaHospedeira, CenasFixas.Procedurais[i].cena,
+                        CoresProcedurais[i % CoresProcedurais.Length]));
+
+        int escolhida = 0;
+        var botoes = new List<Button>();
+        TextMeshProUGUI dica = null; // criada depois dos botões, mas já usada por Pintar()
+        var linhaBase = UIFabrica.CriarLinha(corpo, 10, 62);
+        for (int i = 0; i < opcoes.Count; i++)
         {
-            var fixa = CenasFixas.Todas[i];
-            string cenaUnity = fixa.cena;
-            var cor = CoresCenasFixas[i % CoresCenasFixas.Length];
-            var b = UIFabrica.CriarBotao(linhaBase, fixa.titulo, null, null, 0, 60);
+            int indice = i;
+            var b = UIFabrica.CriarBotao(linhaBase, opcoes[i].titulo, null, null, 0, 60, 22);
             UIFabrica.Layout(b, 0, -1, 1);
-            b.onClick.AddListener(() => { escolhida = cenaUnity; Pintar(); });
-            botoes.Add((b, cenaUnity, cor));
+            b.onClick.AddListener(() => { escolhida = indice; Pintar(); });
+            botoes.Add(b);
         }
+        dica = UIFabrica.CriarTexto(corpo, "", 20, UIFabrica.CorTextoSuave);
+        UIFabrica.Layout(dica, altura: 28);
         Pintar();
 
         var rodape = UIFabrica.CriarRodape(corpo);
@@ -321,22 +347,28 @@ public class MenuCenas : MonoBehaviour
 
         void Pintar()
         {
-            foreach (var (botao, cenaUnity, cor) in botoes)
-                UIFabrica.DefinirCor(botao, cenaUnity == escolhida ? cor : UIFabrica.CorBotao);
+            for (int i = 0; i < botoes.Count; i++)
+                UIFabrica.DefinirCor(botoes[i], i == escolhida ? opcoes[i].cor : UIFabrica.CorBotao);
+            if (dica == null) return;
+            var o = opcoes[escolhida];
+            dica.text = string.IsNullOrEmpty(o.ambiente)
+                ? "Cenário original do jogo. Os bichos podem ganhar pedra, toco ou ninho para se apoiar."
+                : "Ambiente novo: os bichos ficam encaixados em tocas, buracos ou galhos.";
         }
 
         void Criar()
         {
             if (modal == null) return;
-            if (!SessaoCena.CenaBaseDisponivel(escolhida))
+            var o = opcoes[escolhida];
+            if (!SessaoCena.CenaBaseDisponivel(o.cena))
             {
                 UIFabrica.Mensagem(raizModais, "Ambiente indisponível",
-                    $"A cena '{escolhida}' não está na lista de cenas da build (Build Profiles).");
+                    $"A cena '{o.cena}' não está na lista de cenas da build (Build Profiles).");
                 return;
             }
 
             DadosCena nova = null;
-            if (!Executar(() => nova = RepositorioCenas.Criar(campo.text, escolhida))) return;
+            if (!Executar(() => nova = RepositorioCenas.Criar(campo.text, o.cena, o.ambiente))) return;
             Destroy(modal);
             SessaoCena.Editar(nova);
         }

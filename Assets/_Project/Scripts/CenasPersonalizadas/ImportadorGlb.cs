@@ -16,6 +16,24 @@ public sealed class ModeloGlb
     public string[] Animacoes = Array.Empty<string>();
     /// <summary>Caixa do modelo no espaço do molde (já normalizado).</summary>
     public Bounds Limites;
+
+    // ---- custo de desenho de UMA cópia (para achar modelos pesados)
+    public int Triangulos;
+    public int Malhas;
+    public int MalhasAnimadas;   // SkinnedMeshRenderer
+    public int Ossos;
+    public int Materiais;
+    public int MaiorTextura;     // lado da maior textura, em pixels
+    public int Nos;              // quantidade de objetos na hierarquia
+
+    /// <summary>Motivos pelos quais o modelo é pesado (vazio = ok).</summary>
+    public string AvisoPeso = "";
+    public bool Pesado => AvisoPeso.Length > 0;
+
+    public string Resumo =>
+        $"{Triangulos / 1000f:0.#} mil triângulos · {Malhas} malha(s) · {Materiais} material(is)" +
+        (MalhasAnimadas > 0 ? $" · {Ossos} ossos" : "") +
+        (MaiorTextura > 0 ? $" · textura {MaiorTextura}px" : "");
 }
 
 /// <summary>
@@ -54,11 +72,17 @@ public sealed class ImportadorGlb : IDisposable
         return tarefa;
     }
 
+    /// <summary>Desmarcar para inspecionar a hierarquia interna dos modelos no Editor.</summary>
+    public static bool EsconderNaHierarquia = true;
+
     /// <summary>Cria uma cópia do modelo como filha de "pai".</summary>
     public static GameObject Instanciar(ModeloGlb modelo, Transform pai)
     {
         var copia = Object.Instantiate(modelo.Molde, pai, false);
         copia.name = "Modelo";
+        // Cada cópia traz todos os nós/ossos do GLB. No Editor, a janela Hierarchy listando
+        // milhares de objetos pesa (e gera lixo para o GC) a cada repintura. Na build não muda nada.
+        if (EsconderNaHierarquia) copia.hideFlags |= HideFlags.HideInHierarchy;
         copia.SetActive(true);
         return copia;
     }
@@ -148,14 +172,24 @@ public sealed class ImportadorGlb : IDisposable
             ajuste.localScale = Vector3.one * s;
             ajuste.localPosition = -s * new Vector3(b.center.x, b.min.y, b.center.z);
 
-            // Malhas animadas saem da caixa original; sem isso somem nas bordas da tela.
+            // Malhas animadas saem da caixa da pose original e sumiriam nas bordas da tela.
+            // "updateWhenOffscreen" resolveria, mas recalcula a caixa TODO frame para cada cópia
+            // (caro com muitos ossos). Uma caixa fixa com folga resolve sem custo.
             foreach (var smr in molde.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                smr.updateWhenOffscreen = true;
+            {
+                smr.updateWhenOffscreen = false;
+                var lb = smr.localBounds;
+                lb.Expand(lb.size.magnitude);
+                smr.localBounds = lb;
+            }
+
+            // Não anima o que não está sendo desenhado.
+            if (animacao != null) animacao.cullingType = AnimationCullingType.BasedOnRenderers;
 
             var tamanho = b.size * s;
             var limites = new Bounds(new Vector3(0f, tamanho.y * 0.5f, 0f), tamanho);
 
-            return new ModeloGlb
+            var modelo = new ModeloGlb
             {
                 Caminho = caminho,
                 Molde = molde,
@@ -163,6 +197,12 @@ public sealed class ImportadorGlb : IDisposable
                 Animacoes = nomes.ToArray(),
                 Limites = limites
             };
+            MedirCusto(modelo);
+            if (modelo.Pesado)
+                Debug.LogWarning($"[GLB] {Path.GetFileName(caminho)} é pesado: {modelo.AvisoPeso} ({modelo.Resumo})");
+            else
+                Debug.Log($"[GLB] {Path.GetFileName(caminho)}: {modelo.Resumo}");
+            return modelo;
         }
         catch (Exception e)
         {
@@ -170,6 +210,57 @@ public sealed class ImportadorGlb : IDisposable
             gltf?.Dispose();
             return null;
         }
+    }
+
+    /// <summary>
+    /// Conta o que pesa para desenhar uma cópia. Com 10 cópias na tela, tudo isso é multiplicado por 10
+    /// (e de novo pelas sombras). Os limites abaixo são para 10 cópias rodando liso num PC comum.
+    /// </summary>
+    private static void MedirCusto(ModeloGlb m)
+    {
+        var raiz = m.Molde.transform;
+        var materiais = new HashSet<Material>();
+        var texturas = new HashSet<Texture>();
+
+        void Contar(Mesh malha, Material[] mats)
+        {
+            if (malha != null)
+                for (int i = 0; i < malha.subMeshCount; i++)
+                    m.Triangulos += (int)(malha.GetIndexCount(i) / 3);
+            if (mats != null) foreach (var mat in mats) if (mat != null) materiais.Add(mat);
+        }
+
+        foreach (var mr in raiz.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            m.Malhas++;
+            Contar(mr.TryGetComponent(out MeshFilter mf) ? mf.sharedMesh : null, mr.sharedMaterials);
+        }
+        foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            m.Malhas++;
+            m.MalhasAnimadas++;
+            m.Ossos += smr.bones != null ? smr.bones.Length : 0;
+            Contar(smr.sharedMesh, smr.sharedMaterials);
+        }
+
+        foreach (var mat in materiais)
+            foreach (int id in mat.GetTexturePropertyNameIDs())
+            {
+                var tex = mat.GetTexture(id);
+                if (tex != null && texturas.Add(tex))
+                    m.MaiorTextura = Mathf.Max(m.MaiorTextura, Mathf.Max(tex.width, tex.height));
+            }
+
+        m.Materiais = materiais.Count;
+        m.Nos = raiz.GetComponentsInChildren<Transform>(true).Length;
+
+        var motivos = new List<string>();
+        if (m.Triangulos > 30000) motivos.Add($"{m.Triangulos / 1000}k triângulos por cópia (ideal < 30k)");
+        if (m.Malhas > 15) motivos.Add($"{m.Malhas} malhas separadas (ideal < 15)");
+        if (m.Materiais > 8) motivos.Add($"{m.Materiais} materiais (ideal < 8)");
+        if (m.Ossos > 120) motivos.Add($"{m.Ossos} ossos (ideal < 120)");
+        if (m.MaiorTextura > 2048) motivos.Add($"textura de {m.MaiorTextura}px (ideal até 2048)");
+        m.AvisoPeso = string.Join("; ", motivos);
     }
 
     /// <summary>
